@@ -7,11 +7,18 @@ import (
 	"testing"
 
 	authv1 "github.com/EMLarco/Ludivo/apps/game-service/gen/auth/v1"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/game"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/testkit"
 	"google.golang.org/protobuf/proto"
 )
 
+func svc(t *testing.T) *game.Service {
+	s, _ := testkit.Service(t)
+	return s
+}
+
 func TestHealth(t *testing.T) {
-	resp, err := newApp().Test(httptest.NewRequest("GET", "/health", nil))
+	resp, err := newApp(svc(t)).Test(httptest.NewRequest("GET", "/health", nil))
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("GET /health: status=%v err=%v", resp.StatusCode, err)
 	}
@@ -22,7 +29,7 @@ func TestHealth(t *testing.T) {
 }
 
 func TestMetrics(t *testing.T) {
-	resp, err := newApp().Test(httptest.NewRequest("GET", "/metrics", nil))
+	resp, err := newApp(svc(t)).Test(httptest.NewRequest("GET", "/metrics", nil))
 	if err != nil || resp.StatusCode != 200 {
 		t.Fatalf("GET /metrics: status=%v err=%v", resp.StatusCode, err)
 	}

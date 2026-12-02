@@ -7,27 +7,35 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/api"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/clients"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/game"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules/sandbox"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/store"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/telemetry"
 	"github.com/gofiber/contrib/otelfiber/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/redis/go-redis/v9"
 )
 
-func serviceName() string {
-	if s := os.Getenv("OTEL_SERVICE_NAME"); s != "" {
-		return s
+func env(k, def string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
 	}
-	return "game-service"
+	return def
 }
 
-func newApp() *fiber.App {
+func newApp(svc *game.Service) *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	app.Use(otelfiber.Middleware())
 	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "service": serviceName()})
+		return c.JSON(fiber.Map{"status": "ok", "service": env("OTEL_SERVICE_NAME", "game-service")})
 	})
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
+	api.Register(app, svc)
 	return app
 }
 
@@ -41,17 +49,35 @@ func main() {
 	}
 	defer shutdown(context.Background())
 
-	app := newApp()
+	redisOpts, err := redis.ParseURL(env("REDIS_URL", "redis://localhost:6379"))
+	if err != nil {
+		log.Fatalf("REDIS_URL: %v", err)
+	}
+	rdb := redis.NewClient(redisOpts)
+	defer rdb.Close()
+
+	grpcClients, err := clients.Dial(env("AUTH_GRPC_URL", "auth-service:50051"),
+		env("QUESTION_GRPC_URL", "question-service:50052"), env("PROFILE_GRPC_URL", "profile-service:50055"))
+	if err != nil {
+		log.Fatalf("grpc: %v", err)
+	}
+	defer grpcClients.Close()
+
+	registry, err := modules.NewRegistry(sandbox.New())
+	if err != nil {
+		log.Fatal(err)
+	}
+	svc := &game.Service{Auth: grpcClients, Questions: grpcClients, Profiles: grpcClients,
+		Store: store.New(rdb), Registry: registry}
+
+	app := newApp(svc)
 	go func() {
 		<-ctx.Done()
 		_ = app.Shutdown()
 	}()
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "3003"
-	}
-	log.Printf("game-service escuchando en :%s", port)
+	port := env("PORT", "3003")
+	log.Printf("game-service escuchando en :%s (juegos: %v)", port, registry.Types())
 	if err := app.Listen(":" + port); err != nil {
 		log.Fatal(err)
 	}
