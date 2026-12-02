@@ -138,6 +138,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-eduquest}:${POSTGRES_PASSWORD:-eduquest}@postgres:5432/question_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-eduquest}:${RABBITMQ_PASS:-eduquest}@rabbitmq:5672
       OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      AUTH_GRPC_URL: auth-service:50051
       GRPC_PORT: 50052
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_SERVICE_NAME: question-service
