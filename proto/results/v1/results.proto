@@ -1,0 +1,26 @@
+syntax = "proto3";
+package results.v1;
+
+message PlayerReport {
+  string player_id = 1;
+  string display_name_used = 2;
+  int32 score = 3;
+  double accuracy = 4;
+  int32 coins_awarded = 5;
+  bool coins_persisted = 6;
+  string game_specific_stats_json = 7;
+}
+
+message SaveReportRequest {
+  string session_id = 1;
+  string teacher_id = 2;
+  string game_type = 3;
+  string selection_summary_json = 4;
+  string summary_json = 5;
+  repeated PlayerReport player_reports = 6;
+}
+message SaveReportResponse { string report_id = 1; }
+
+service ResultsService {
+  rpc SaveReport(SaveReportRequest) returns (SaveReportResponse);
+}

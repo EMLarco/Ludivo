@@ -1,0 +1,19 @@
+http:
+  middlewares:
+    cors:
+      headers:
+        accessControlAllowOriginList:
+          - "http://localhost:5173"
+        accessControlAllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+        accessControlAllowHeaders: [Authorization, Content-Type]
+        accessControlAllowCredentials: true
+        accessControlMaxAge: 600
+        addVaryHeader: true
+    rate-limit:
+      rateLimit:
+        average: 100
+        period: 1s
+        burst: 50
+    health-path:
+      replacePath:
+        path: /health
