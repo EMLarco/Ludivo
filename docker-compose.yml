@@ -5,7 +5,7 @@ services:
   traefik:
     image: traefik:v3.1
     ports:
-      - "8080:80"
+      - "${GATEWAY_PORT:-8080}:80"
       - "8081:8080"   # dashboard
     volumes:
       - ./apps/api-gateway/traefik.yml:/etc/traefik/traefik.yml:ro
@@ -54,9 +54,9 @@ services:
 
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-eduquest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-eduquest}
+    # Con load_definitions RabbitMQ NO crea el usuario por defecto: el usuario eduquest/eduquest
+    # vive en infra/rabbitmq/definitions.json.
+    # shortcut: credencial de dev fija; si cambias RABBITMQ_USER/PASS, regenera el password_hash ahí.
     ports:
       - "15672:15672"
     volumes:
