@@ -1,5 +1,5 @@
 # Contexto de build: raíz del repo (ver docker-compose.yml)
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 WORKDIR /repo
 COPY . .
@@ -9,7 +9,7 @@ ARG VITE_WS_URL=ws://localhost:8080/game
 ENV VITE_API_URL=$VITE_API_URL VITE_WS_URL=$VITE_WS_URL
 RUN pnpm --filter frontend build
 
-FROM node:20-alpine AS runtime
+FROM node:22-alpine AS runtime
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 ENV NODE_ENV=production
 WORKDIR /repo
