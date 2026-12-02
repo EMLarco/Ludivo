@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: auth-service
+  # Conexión vía SPRING_DATASOURCE_URL/USERNAME/PASSWORD (docker-compose). Esquema = Flyway.
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 # Prometheus scrapea /metrics (igual que el resto de servicios).
 management:
