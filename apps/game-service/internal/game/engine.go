@@ -114,18 +114,67 @@ func (s *Service) waitAnswers(ctx context.Context, sessionID string, idx int, en
 	}
 }
 
-// finish cierra la partida. Día 20: podio, monedas y evento game.finished en RabbitMQ.
-func (s *Service) finish(ctx context.Context, meta store.Meta, _ modules.GameModule) error {
-	meta.Status = store.StatusFinished
-	if err := s.Store.SaveMeta(ctx, meta); err != nil {
-		return err
-	}
+// FinalResult es la fila del podio/ranking final con las monedas ganadas.
+type FinalResult struct {
+	store.RankEntry
+	Coins    int     `json:"coins"`
+	Accuracy float64 `json:"accuracy"` // aciertos / preguntas
+}
+
+// GameFinished es el evento game.finished (exchange game.events). Lo consumen results- y profile-service.
+type GameFinished struct {
+	EventID       string        `json:"eventId"` // = sessionId: una partida termina una vez -> consumidores idempotentes
+	SessionID     string        `json:"sessionId"`
+	TeacherID     string        `json:"teacherId"`
+	GameType      string        `json:"gameType"`
+	Topic         string        `json:"topic"`
+	QuestionCount int           `json:"questionCount"`
+	FinishedAt    time.Time     `json:"finishedAt"`
+	Players       []FinalResult `json:"players"`
+}
+
+// finish: ranking final -> monedas (GameModule, acotadas a [5,100]) -> podio -> WS + RabbitMQ.
+func (s *Service) finish(ctx context.Context, meta store.Meta, mod modules.GameModule) error {
 	ranking, err := s.Store.Ranking(ctx, meta.SessionID)
 	if err != nil {
 		return err
 	}
-	s.broadcast(ctx, meta.SessionID, "game.finished", map[string]any{"ranking": ranking})
-	return nil
+	results := make([]FinalResult, len(ranking))
+	for i, r := range ranking {
+		pr := modules.PlayerResult{PlayerID: r.PlayerID, Score: r.Score, Correct: r.Correct, Rank: r.Rank}
+		results[i] = FinalResult{RankEntry: r, Coins: modules.Coins(mod, pr, len(ranking)),
+			Accuracy: float64(r.Correct) / float64(max(meta.QuestionCount, 1))}
+	}
+	final := map[string]any{"ranking": results, "podium": results[:min(3, len(results))]}
+	if err := s.Store.SetPodium(ctx, meta.SessionID, final); err != nil {
+		return err
+	}
+	meta.Status = store.StatusFinished
+	if err := s.Store.SaveMeta(ctx, meta); err != nil {
+		return err
+	}
+	s.broadcast(ctx, meta.SessionID, "game.finished", final)
+
+	ev := GameFinished{EventID: meta.SessionID, SessionID: meta.SessionID, TeacherID: meta.TeacherID,
+		GameType: meta.GameType, Topic: meta.Topic, QuestionCount: meta.QuestionCount,
+		FinishedAt: s.now().UTC(), Players: results}
+	return s.publishFinished(ctx, ev)
+}
+
+func (s *Service) publishFinished(ctx context.Context, ev GameFinished) error {
+	body, err := json.Marshal(ev)
+	if err != nil {
+		return err
+	}
+	// shortcut: 3 intentos en memoria; si RabbitMQ sigue caído el evento se pierde (los jugadores ya vieron
+	// el podio). Fase 3 (Día 41): outbox en Redis/BD para reenviarlo.
+	for attempt := 0; ; attempt++ {
+		err = s.MQ.Publish(ctx, "game.events", "game.finished", ev.EventID, body)
+		if err == nil || attempt == 2 {
+			return err
+		}
+		time.Sleep(time.Duration(attempt+1) * 500 * time.Millisecond)
+	}
 }
 
 type AnswerResult struct {

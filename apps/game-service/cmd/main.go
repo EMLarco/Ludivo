@@ -13,6 +13,7 @@ import (
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/game"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules/sandbox"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/mq"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/store"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/telemetry"
 	"github.com/gofiber/contrib/otelfiber/v2"
@@ -65,12 +66,15 @@ func main() {
 	}
 	defer grpcClients.Close()
 
+	publisher := mq.NewPublisher(env("RABBITMQ_URL", "amqp://guest:guest@localhost:5672"))
+	defer publisher.Close()
+
 	registry, err := modules.NewRegistry(sandbox.New())
 	if err != nil {
 		log.Fatal(err)
 	}
 	svc := &game.Service{Auth: grpcClients, Questions: grpcClients, Profiles: grpcClients,
-		Store: store.New(rdb), Registry: registry, Hub: game.NewHub(rdb), BetweenQuestions: 3 * time.Second}
+		Store: store.New(rdb), Registry: registry, Hub: game.NewHub(rdb), MQ: publisher, BetweenQuestions: 3 * time.Second}
 
 	app := newApp(svc)
 	go func() {

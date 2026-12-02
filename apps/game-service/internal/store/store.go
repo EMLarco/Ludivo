@@ -223,3 +223,21 @@ func (s *Store) Ranking(ctx context.Context, sessionID string) ([]RankEntry, err
 	}
 	return out, nil
 }
+
+var ErrNoPodium = errors.New("la partida aún no terminó")
+
+func (s *Store) SetPodium(ctx context.Context, sessionID string, v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	return s.rdb.Set(ctx, key(sessionID, "podium"), b, ttl).Err()
+}
+
+func (s *Store) Podium(ctx context.Context, sessionID string) (json.RawMessage, error) {
+	b, err := s.rdb.Get(ctx, key(sessionID, "podium")).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil, ErrNoPodium
+	}
+	return b, err
+}

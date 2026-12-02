@@ -3,6 +3,7 @@ package game
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"strings"
@@ -18,6 +19,11 @@ var (
 	ErrStarted   = errors.New("la partida ya empezó")
 )
 
+// Publisher publica en RabbitMQ (mq.Publisher en producción, un fake en tests).
+type Publisher interface {
+	Publish(ctx context.Context, exchange, routingKey, messageID string, body []byte) error
+}
+
 var DefaultAvatar = clients.Avatar{Color: "#6366f1"}
 
 type Service struct {
@@ -27,6 +33,7 @@ type Service struct {
 	Store     *store.Store
 	Registry  *modules.Registry
 	Hub       *Hub
+	MQ        Publisher
 	Now       func() time.Time
 	// BetweenQuestions es la pausa para ver la respuesta correcta y el ranking (main: 3 s; tests: 0).
 	BetweenQuestions time.Duration
@@ -155,3 +162,22 @@ func (s *Service) Lobby(ctx context.Context, sessionID string) (store.Meta, []st
 	return meta, players, err
 }
 
+// SelectGame: el docente de la sala elige el juego (modo TEACHER_CHOICE) y la partida empieza.
+func (s *Service) SelectGame(ctx context.Context, token, sessionID, gameType string) error {
+	id, err := s.Auth.Validate(ctx, token)
+	if err != nil {
+		return err
+	}
+	meta, err := s.Store.Meta(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if id.Role != "TEACHER" || id.Scope != "access" || id.ID != meta.TeacherID {
+		return ErrForbidden
+	}
+	return s.StartGame(ctx, sessionID, gameType)
+}
+
+func (s *Service) Podium(ctx context.Context, sessionID string) (json.RawMessage, error) {
+	return s.Store.Podium(ctx, sessionID)
+}

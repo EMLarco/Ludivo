@@ -86,7 +86,7 @@ func TestLobbyLiveOverWebSocket(t *testing.T) {
 
 func TestWebSocketRejectsStrangers(t *testing.T) {
 	_, addr := serve(t)
-	join(t, addr, "ana") // la sala existe
+	join(t, addr, "ana")                                // la sala existe
 	cases := map[string]int{"basura": 401, "beto": 403} // beto tiene token válido pero no hizo join
 	for token, want := range cases {
 		_, res, err := dial(t, addr, token)

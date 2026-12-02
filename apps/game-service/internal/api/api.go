@@ -43,6 +43,36 @@ func Register(app *fiber.App, svc *game.Service) {
 		return c.JSON(fiber.Map{"sessionId": meta.SessionID, "topic": meta.Topic, "status": meta.Status, "player": player})
 	})
 
+	g.Get("/games", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"games": svc.Registry.Types()})
+	})
+
+	g.Post("/sessions/:id/select-game", func(c *fiber.Ctx) error {
+		var body struct {
+			GameType string `json:"gameType"`
+		}
+		if err := c.BodyParser(&body); err != nil || body.GameType == "" {
+			return fiber.NewError(fiber.StatusBadRequest, "gameType requerido")
+		}
+		token, err := bearer(c)
+		if err != nil {
+			return err
+		}
+		if err := svc.SelectGame(c.UserContext(), token, c.Params("id"), body.GameType); err != nil {
+			return fail(c, err)
+		}
+		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"gameType": body.GameType, "status": store.StatusPlaying})
+	})
+
+	g.Get("/sessions/:id/podium", func(c *fiber.Ctx) error {
+		podium, err := svc.Podium(c.UserContext(), c.Params("id"))
+		if err != nil {
+			return fail(c, err)
+		}
+		c.Set(fiber.HeaderContentType, fiber.MIMEApplicationJSON)
+		return c.Send(podium)
+	})
+
 	g.Get("/sessions/:id/lobby", func(c *fiber.Ctx) error {
 		meta, players, err := svc.Lobby(c.UserContext(), c.Params("id"))
 		if err != nil {
@@ -67,8 +97,10 @@ func fail(c *fiber.Ctx, err error) error {
 		code = fiber.StatusUnauthorized
 	case errors.Is(err, game.ErrForbidden):
 		code = fiber.StatusForbidden
-	case errors.Is(err, clients.ErrNotFound), errors.Is(err, store.ErrNoRoom):
+	case errors.Is(err, clients.ErrNotFound), errors.Is(err, store.ErrNoRoom), errors.Is(err, store.ErrNoPodium):
 		code = fiber.StatusNotFound
+	case errors.Is(err, game.ErrUnknownGame), errors.Is(err, game.ErrNoQuestions):
+		code = fiber.StatusUnprocessableEntity
 	case errors.Is(err, game.ErrStarted):
 		code = fiber.StatusConflict
 	case errors.Is(err, clients.ErrUnavailable):
