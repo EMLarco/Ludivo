@@ -28,6 +28,8 @@ type Service struct {
 	Registry  *modules.Registry
 	Hub       *Hub
 	Now       func() time.Time
+	// BetweenQuestions es la pausa para ver la respuesta correcta y el ranking (main: 3 s; tests: 0).
+	BetweenQuestions time.Duration
 }
 
 func (s *Service) now() time.Time {
@@ -125,10 +127,23 @@ func (s *Service) Snapshot(ctx context.Context, sessionID string) (Event, error)
 	if err != nil {
 		return Event{}, err
 	}
-	return Event{Type: "lobby.state", Payload: map[string]any{
+	payload := map[string]any{
 		"sessionId": meta.SessionID, "topic": meta.Topic, "status": meta.Status, "gameType": meta.GameType,
 		"questionCount": meta.QuestionCount, "players": players,
-	}}, nil
+	}
+	if meta.Status != store.StatusLobby {
+		if ranking, err := s.Store.Ranking(ctx, sessionID); err == nil {
+			payload["ranking"] = ranking
+		}
+	}
+	if meta.Status == store.StatusPlaying && meta.QuestionEndsAt > 0 { // reconexión a mitad de pregunta
+		if qs, err := s.Store.Questions(ctx, sessionID); err == nil {
+			q := qs[meta.CurrentIndex]
+			payload["question"] = map[string]any{"index": meta.CurrentIndex, "total": len(qs), "text": q.Text,
+				"options": q.Options, "timeLimitSeconds": int(q.TimeLimit.Seconds()), "endsAt": meta.QuestionEndsAt}
+		}
+	}
+	return Event{Type: "lobby.state", Payload: payload}, nil
 }
 
 func (s *Service) Lobby(ctx context.Context, sessionID string) (store.Meta, []store.Player, error) {
@@ -140,7 +155,3 @@ func (s *Service) Lobby(ctx context.Context, sessionID string) (store.Meta, []st
 	return meta, players, err
 }
 
-// HandleMessage procesa lo que manda un cliente por WS. Día 19: player.answer.
-func (s *Service) HandleMessage(_ context.Context, c *Client, raw []byte) {
-	s.Hub.Send(c, Event{Type: "error", Payload: map[string]string{"message": "mensaje no soportado"}})
-}

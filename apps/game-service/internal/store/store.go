@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"sort"
+	"strconv"
 	"time"
 
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/clients"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -128,5 +130,96 @@ func (s *Store) Players(ctx context.Context, sessionID string) ([]Player, error)
 		out = append(out, p)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].JoinedAt < out[j].JoinedAt })
+	return out, nil
+}
+
+// TryStart toma el candado de inicio de la sala: solo una instancia ejecuta el bucle de juego.
+func (s *Store) TryStart(ctx context.Context, sessionID string) (bool, error) {
+	return s.rdb.SetNX(ctx, key(sessionID, "started"), 1, ttl).Result()
+}
+
+func (s *Store) SetQuestions(ctx context.Context, sessionID string, qs []modules.Question) error {
+	b, err := json.Marshal(qs)
+	if err != nil {
+		return err
+	}
+	return s.rdb.Set(ctx, key(sessionID, "questions"), b, ttl).Err()
+}
+
+func (s *Store) Questions(ctx context.Context, sessionID string) ([]modules.Question, error) {
+	b, err := s.rdb.Get(ctx, key(sessionID, "questions")).Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var qs []modules.Question
+	return qs, json.Unmarshal(b, &qs)
+}
+
+// RecordAnswer guarda la primera respuesta del jugador a la pregunta idx; las siguientes devuelven false.
+func (s *Store) RecordAnswer(ctx context.Context, sessionID string, idx int, playerID string, answer int) (bool, error) {
+	k := key(sessionID, "answers:"+strconv.Itoa(idx))
+	first, err := s.rdb.HSetNX(ctx, k, playerID, answer).Result()
+	if err == nil {
+		s.rdb.Expire(ctx, k, ttl)
+	}
+	return first, err
+}
+
+func (s *Store) AnswerCount(ctx context.Context, sessionID string, idx int) (int64, error) {
+	return s.rdb.HLen(ctx, key(sessionID, "answers:"+strconv.Itoa(idx))).Result()
+}
+
+func (s *Store) AddScore(ctx context.Context, sessionID, playerID string, points int, correct bool) error {
+	_, err := s.rdb.TxPipelined(ctx, func(p redis.Pipeliner) error {
+		p.HIncrBy(ctx, key(sessionID, "scores"), playerID, int64(points))
+		if correct {
+			p.HIncrBy(ctx, key(sessionID, "correct"), playerID, 1)
+		}
+		p.Expire(ctx, key(sessionID, "scores"), ttl)
+		p.Expire(ctx, key(sessionID, "correct"), ttl)
+		return nil
+	})
+	return err
+}
+
+type RankEntry struct {
+	Rank        int            `json:"rank"`
+	PlayerID    string         `json:"playerId"`
+	DisplayName string         `json:"displayName"`
+	Role        string         `json:"role"`
+	Avatar      clients.Avatar `json:"avatar"`
+	Score       int            `json:"score"`
+	Correct     int            `json:"correct"`
+}
+
+// Ranking: más puntos primero; empate -> más aciertos; empate -> quien llegó antes.
+func (s *Store) Ranking(ctx context.Context, sessionID string) ([]RankEntry, error) {
+	players, err := s.Players(ctx, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	scores, err := s.rdb.HGetAll(ctx, key(sessionID, "scores")).Result()
+	if err != nil {
+		return nil, err
+	}
+	correct, err := s.rdb.HGetAll(ctx, key(sessionID, "correct")).Result()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]RankEntry, len(players))
+	for i, p := range players { // players ya viene por orden de llegada
+		sc, _ := strconv.Atoi(scores[p.ID])
+		co, _ := strconv.Atoi(correct[p.ID])
+		out[i] = RankEntry{PlayerID: p.ID, DisplayName: p.DisplayName, Role: p.Role, Avatar: p.Avatar, Score: sc, Correct: co}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Score != out[j].Score {
+			return out[i].Score > out[j].Score
+		}
+		return out[i].Correct > out[j].Correct
+	})
+	for i := range out {
+		out[i].Rank = i + 1
+	}
 	return out, nil
 }

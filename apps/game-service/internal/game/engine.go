@@ -1,0 +1,225 @@
+package game
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules"
+	"github.com/EMLarco/Ludivo/apps/game-service/internal/store"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/trace"
+)
+
+var (
+	ErrUnknownGame     = errors.New("tipo de juego no registrado")
+	ErrNotPlaying      = errors.New("no hay pregunta activa")
+	ErrLate            = errors.New("tiempo agotado o pregunta ya cerrada")
+	ErrAlreadyAnswered = errors.New("ya respondiste esta pregunta")
+	ErrBadAnswer       = errors.New("opción inválida")
+	ErrNoQuestions     = errors.New("la sesión no tiene preguntas")
+)
+
+var tracer = otel.Tracer("game-service/game")
+
+// StartGame carga las preguntas (gRPC a question-service), pasa la sala a PLAYING y lanza el bucle.
+func (s *Service) StartGame(ctx context.Context, sessionID, gameType string) error {
+	mod, ok := s.Registry.Get(gameType)
+	if !ok {
+		return fmt.Errorf("%w: %s", ErrUnknownGame, gameType)
+	}
+	meta, err := s.Store.Meta(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if meta.Status != store.StatusLobby {
+		return ErrStarted
+	}
+	qs, err := s.Questions.Questions(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if len(qs) == 0 {
+		return ErrNoQuestions
+	}
+	if first, err := s.Store.TryStart(ctx, sessionID); err != nil || !first {
+		return errors.Join(ErrStarted, err) // doble clic o dos instancias: solo una gana
+	}
+	if err := s.Store.SetQuestions(ctx, sessionID, qs); err != nil {
+		return err
+	}
+	meta.Status, meta.GameType, meta.QuestionCount = store.StatusPlaying, gameType, len(qs)
+	if err := s.Store.SaveMeta(ctx, meta); err != nil {
+		return err
+	}
+	s.broadcast(ctx, sessionID, "game.started", map[string]any{"gameType": gameType, "name": mod.Name(), "questionCount": len(qs)})
+
+	// La partida dura más que la petición HTTP: contexto propio, enlazado a la traza que la inició.
+	runCtx, span := tracer.Start(context.Background(), "game.run", trace.WithLinks(trace.LinkFromContext(ctx)))
+	go func() {
+		defer span.End()
+		if err := s.run(runCtx, meta, mod, qs); err != nil {
+			span.RecordError(err)
+			log.Printf("partida %s: %v", sessionID, err)
+		}
+	}()
+	return nil
+}
+
+func (s *Service) run(ctx context.Context, meta store.Meta, mod modules.GameModule, qs []modules.Question) error {
+	for i, q := range qs {
+		ends := s.now().Add(q.TimeLimit)
+		meta.CurrentIndex, meta.QuestionEndsAt = i, ends.UnixMilli()
+		if err := s.Store.SaveMeta(ctx, meta); err != nil {
+			return err
+		}
+		s.broadcast(ctx, meta.SessionID, "question.new", map[string]any{
+			"index": i, "total": len(qs), "text": q.Text, "options": q.Options, // nunca la respuesta correcta
+			"timeLimitSeconds": int(q.TimeLimit.Seconds()), "endsAt": meta.QuestionEndsAt,
+		})
+		s.waitAnswers(ctx, meta.SessionID, i, ends)
+
+		meta.QuestionEndsAt = 0 // cierra la pregunta: respuestas tardías -> ErrLate
+		if err := s.Store.SaveMeta(ctx, meta); err != nil {
+			return err
+		}
+		s.broadcast(ctx, meta.SessionID, "question.ended", map[string]any{"index": i, "correctIndex": q.CorrectIndex})
+		ranking, err := s.Store.Ranking(ctx, meta.SessionID)
+		if err != nil {
+			return err
+		}
+		s.broadcast(ctx, meta.SessionID, "ranking.updated", map[string]any{"ranking": ranking})
+		if i < len(qs)-1 {
+			time.Sleep(s.BetweenQuestions)
+		}
+	}
+	return s.finish(ctx, meta, mod)
+}
+
+// waitAnswers vuelve al vencer el tiempo o cuando todos respondieron (las respuestas
+// pueden entrar por cualquier instancia, así que se cuentan en Redis).
+func (s *Service) waitAnswers(ctx context.Context, sessionID string, idx int, ends time.Time) {
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for s.now().Before(ends) {
+		players, err1 := s.Store.Players(ctx, sessionID)
+		answered, err2 := s.Store.AnswerCount(ctx, sessionID, idx)
+		if err1 == nil && err2 == nil && len(players) > 0 && answered >= int64(len(players)) {
+			return
+		}
+		<-tick.C
+	}
+}
+
+// finish cierra la partida. Día 20: podio, monedas y evento game.finished en RabbitMQ.
+func (s *Service) finish(ctx context.Context, meta store.Meta, _ modules.GameModule) error {
+	meta.Status = store.StatusFinished
+	if err := s.Store.SaveMeta(ctx, meta); err != nil {
+		return err
+	}
+	ranking, err := s.Store.Ranking(ctx, meta.SessionID)
+	if err != nil {
+		return err
+	}
+	s.broadcast(ctx, meta.SessionID, "game.finished", map[string]any{"ranking": ranking})
+	return nil
+}
+
+type AnswerResult struct {
+	QuestionIndex int  `json:"questionIndex"`
+	Correct       bool `json:"correct"`
+	Points        int  `json:"points"`
+}
+
+func (s *Service) Answer(ctx context.Context, sessionID, playerID string, qIndex, aIndex int) (AnswerResult, error) {
+	meta, err := s.Store.Meta(ctx, sessionID)
+	if err != nil {
+		return AnswerResult{}, err
+	}
+	if meta.Status != store.StatusPlaying || qIndex != meta.CurrentIndex {
+		return AnswerResult{}, ErrNotPlaying
+	}
+	now := s.now()
+	if meta.QuestionEndsAt == 0 || now.UnixMilli() > meta.QuestionEndsAt {
+		return AnswerResult{}, ErrLate
+	}
+	qs, err := s.Store.Questions(ctx, sessionID)
+	if err != nil {
+		return AnswerResult{}, err
+	}
+	q := qs[qIndex]
+	if aIndex < 0 || aIndex >= len(q.Options) {
+		return AnswerResult{}, ErrBadAnswer
+	}
+	first, err := s.Store.RecordAnswer(ctx, sessionID, qIndex, playerID, aIndex)
+	if err != nil {
+		return AnswerResult{}, err
+	}
+	if !first {
+		return AnswerResult{}, ErrAlreadyAnswered
+	}
+	mod, ok := s.Registry.Get(meta.GameType)
+	if !ok {
+		return AnswerResult{}, ErrUnknownGame
+	}
+	elapsed := q.TimeLimit - time.UnixMilli(meta.QuestionEndsAt).Sub(now)
+	points := mod.Score(q, aIndex, elapsed)
+	correct := aIndex == q.CorrectIndex
+	if err := s.Store.AddScore(ctx, sessionID, playerID, points, correct); err != nil {
+		return AnswerResult{}, err
+	}
+	if answered, err := s.Store.AnswerCount(ctx, sessionID, qIndex); err == nil {
+		s.broadcast(ctx, sessionID, "answer.count", map[string]any{"index": qIndex, "answered": answered})
+	}
+	return AnswerResult{QuestionIndex: qIndex, Correct: correct, Points: points}, nil
+}
+
+// HandleMessage procesa lo que manda un cliente por WS.
+func (s *Service) HandleMessage(ctx context.Context, c *Client, raw []byte) {
+	var msg struct {
+		Type    string          `json:"type"`
+		Payload json.RawMessage `json:"payload"`
+	}
+	if err := json.Unmarshal(raw, &msg); err != nil {
+		s.Hub.Send(c, errorEvent("JSON inválido"))
+		return
+	}
+	ctx, span := tracer.Start(ctx, "ws "+msg.Type)
+	defer span.End()
+	switch msg.Type {
+	case "player.answer":
+		if c.Role == "TEACHER" {
+			s.Hub.Send(c, errorEvent(ErrForbidden.Error()))
+			return
+		}
+		var a struct {
+			QuestionIndex int `json:"questionIndex"`
+			AnswerIndex   int `json:"answerIndex"`
+		}
+		if err := json.Unmarshal(msg.Payload, &a); err != nil {
+			s.Hub.Send(c, errorEvent("payload inválido"))
+			return
+		}
+		res, err := s.Answer(ctx, c.SessionID, c.PlayerID, a.QuestionIndex, a.AnswerIndex)
+		if err != nil {
+			s.Hub.Send(c, errorEvent(err.Error()))
+			return
+		}
+		s.Hub.Send(c, Event{Type: "answer.result", Payload: res})
+	default:
+		s.Hub.Send(c, errorEvent("mensaje no soportado: "+msg.Type))
+	}
+}
+
+func errorEvent(msg string) Event {
+	return Event{Type: "error", Payload: map[string]string{"message": msg}}
+}
+
+func (s *Service) broadcast(ctx context.Context, sessionID, typ string, payload any) {
+	if err := s.Hub.Broadcast(ctx, sessionID, Event{Type: typ, Payload: payload}); err != nil {
+		log.Printf("broadcast %s: %v", typ, err)
+	}
+}

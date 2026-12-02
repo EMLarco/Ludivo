@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/api"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/clients"
@@ -69,7 +70,7 @@ func main() {
 		log.Fatal(err)
 	}
 	svc := &game.Service{Auth: grpcClients, Questions: grpcClients, Profiles: grpcClients,
-		Store: store.New(rdb), Registry: registry, Hub: game.NewHub(rdb)}
+		Store: store.New(rdb), Registry: registry, Hub: game.NewHub(rdb), BetweenQuestions: 3 * time.Second}
 
 	app := newApp(svc)
 	go func() {
