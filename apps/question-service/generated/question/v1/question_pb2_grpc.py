@@ -2,3 +2,119 @@
 """Client and server classes corresponding to protobuf-defined services."""
 import grpc
 
+from question.v1 import question_pb2 as question_dot_v1_dot_question__pb2
+
+
+class QuestionServiceStub:
+    """Missing associated documentation comment in .proto file."""
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.GetSessionByJoinCode = channel.unary_unary(
+                '/question.v1.QuestionService/GetSessionByJoinCode',
+                request_serializer=question_dot_v1_dot_question__pb2.GetSessionByJoinCodeRequest.SerializeToString,
+                response_deserializer=question_dot_v1_dot_question__pb2.SessionResponse.FromString,
+                _registered_method=True)
+        self.GetQuestions = channel.unary_unary(
+                '/question.v1.QuestionService/GetQuestions',
+                request_serializer=question_dot_v1_dot_question__pb2.GetQuestionsRequest.SerializeToString,
+                response_deserializer=question_dot_v1_dot_question__pb2.GetQuestionsResponse.FromString,
+                _registered_method=True)
+
+
+class QuestionServiceServicer:
+    """Missing associated documentation comment in .proto file."""
+
+    def GetSessionByJoinCode(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetQuestions(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_QuestionServiceServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'GetSessionByJoinCode': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetSessionByJoinCode,
+                    request_deserializer=question_dot_v1_dot_question__pb2.GetSessionByJoinCodeRequest.FromString,
+                    response_serializer=question_dot_v1_dot_question__pb2.SessionResponse.SerializeToString,
+            ),
+            'GetQuestions': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetQuestions,
+                    request_deserializer=question_dot_v1_dot_question__pb2.GetQuestionsRequest.FromString,
+                    response_serializer=question_dot_v1_dot_question__pb2.GetQuestionsResponse.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'question.v1.QuestionService', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('question.v1.QuestionService', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class QuestionService:
+    """Missing associated documentation comment in .proto file."""
+
+    @staticmethod
+    def GetSessionByJoinCode(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/question.v1.QuestionService/GetSessionByJoinCode',
+            question_dot_v1_dot_question__pb2.GetSessionByJoinCodeRequest.SerializeToString,
+            question_dot_v1_dot_question__pb2.SessionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetQuestions(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/question.v1.QuestionService/GetQuestions',
+            question_dot_v1_dot_question__pb2.GetQuestionsRequest.SerializeToString,
+            question_dot_v1_dot_question__pb2.GetQuestionsResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)

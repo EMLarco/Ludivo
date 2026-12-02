@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1aquestion/v1/question.proto\x12\x0bquestion.v1B\xbe\x01\n\x18\x65\x64u.eduquest.question.v1B\rQuestionProtoP\x01ZFgithub.com/EMLarco/Ludivo/apps/game-service/gen/question/v1;questionv1\xa2\x02\x03QXX\xaa\x02\x0bQuestion.V1\xca\x02\x0bQuestion\\V1\xe2\x02\x17Question\\V1\\GPBMetadata\xea\x02\x0cQuestion::V1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1aquestion/v1/question.proto\x12\x0bquestion.v1\"\x9b\x01\n\x08Question\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n\x07options\x18\x03 \x03(\tR\x07options\x12#\n\rcorrect_index\x18\x04 \x01(\x05R\x0c\x63orrectIndex\x12,\n\x12time_limit_seconds\x18\x05 \x01(\x05R\x10timeLimitSeconds\"\x92\x01\n\x07Session\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n\nteacher_id\x18\x02 \x01(\tR\tteacherId\x12\x14\n\x05topic\x18\x03 \x01(\tR\x05topic\x12\x1b\n\tjoin_code\x18\x04 \x01(\tR\x08joinCode\x12%\n\x0equestion_count\x18\x05 \x01(\x05R\rquestionCount\":\n\x1bGetSessionByJoinCodeRequest\x12\x1b\n\tjoin_code\x18\x01 \x01(\tR\x08joinCode\"A\n\x0fSessionResponse\x12.\n\x07session\x18\x01 \x01(\x0b\x32\x14.question.v1.SessionR\x07session\"4\n\x13GetQuestionsRequest\x12\x1d\n\nsession_id\x18\x01 \x01(\tR\tsessionId\"K\n\x14GetQuestionsResponse\x12\x33\n\tquestions\x18\x01 \x03(\x0b\x32\x15.question.v1.QuestionR\tquestions2\xc6\x01\n\x0fQuestionService\x12^\n\x14GetSessionByJoinCode\x12(.question.v1.GetSessionByJoinCodeRequest\x1a\x1c.question.v1.SessionResponse\x12S\n\x0cGetQuestions\x12 .question.v1.GetQuestionsRequest\x1a!.question.v1.GetQuestionsResponseB\xbe\x01\n\x18\x65\x64u.eduquest.question.v1B\rQuestionProtoP\x01ZFgithub.com/EMLarco/Ludivo/apps/game-service/gen/question/v1;questionv1\xa2\x02\x03QXX\xaa\x02\x0bQuestion.V1\xca\x02\x0bQuestion\\V1\xe2\x02\x17Question\\V1\\GPBMetadata\xea\x02\x0cQuestion::V1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,4 +32,18 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'question.v1.question_pb2', 
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
   _globals['DESCRIPTOR']._serialized_options = b'\n\030edu.eduquest.question.v1B\rQuestionProtoP\001ZFgithub.com/EMLarco/Ludivo/apps/game-service/gen/question/v1;questionv1\242\002\003QXX\252\002\013Question.V1\312\002\013Question\\V1\342\002\027Question\\V1\\GPBMetadata\352\002\014Question::V1'
+  _globals['_QUESTION']._serialized_start=44
+  _globals['_QUESTION']._serialized_end=199
+  _globals['_SESSION']._serialized_start=202
+  _globals['_SESSION']._serialized_end=348
+  _globals['_GETSESSIONBYJOINCODEREQUEST']._serialized_start=350
+  _globals['_GETSESSIONBYJOINCODEREQUEST']._serialized_end=408
+  _globals['_SESSIONRESPONSE']._serialized_start=410
+  _globals['_SESSIONRESPONSE']._serialized_end=475
+  _globals['_GETQUESTIONSREQUEST']._serialized_start=477
+  _globals['_GETQUESTIONSREQUEST']._serialized_end=529
+  _globals['_GETQUESTIONSRESPONSE']._serialized_start=531
+  _globals['_GETQUESTIONSRESPONSE']._serialized_end=606
+  _globals['_QUESTIONSERVICE']._serialized_start=609
+  _globals['_QUESTIONSERVICE']._serialized_end=807
 # @@protoc_insertion_point(module_scope)

@@ -1,4 +1,32 @@
 syntax = "proto3";
-
-// PENDIENTE: contrato sin definir. No agregar mensajes ni servicios hasta confirmarlos.
 package question.v1;
+
+// Contrato aprobado 2026-12-02 (Día 15). game-service lo usa para resolver el joinCode
+// y obtener las preguntas publicadas de una sesión.
+
+message Question {
+  string id = 1;
+  string text = 2;
+  repeated string options = 3;
+  int32 correct_index = 4;
+  int32 time_limit_seconds = 5;
+}
+
+message Session {
+  string id = 1;
+  string teacher_id = 2;
+  string topic = 3;
+  string join_code = 4;
+  int32 question_count = 5;
+}
+
+message GetSessionByJoinCodeRequest { string join_code = 1; }
+message SessionResponse { Session session = 1; }
+
+message GetQuestionsRequest { string session_id = 1; }
+message GetQuestionsResponse { repeated Question questions = 1; }
+
+service QuestionService {
+  rpc GetSessionByJoinCode(GetSessionByJoinCodeRequest) returns (SessionResponse);
+  rpc GetQuestions(GetQuestionsRequest) returns (GetQuestionsResponse);
+}

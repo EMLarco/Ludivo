@@ -26,6 +26,36 @@ public final class QuestionProto extends com.google.protobuf.GeneratedFile {
     registerAllExtensions(
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_question_v1_Question_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_question_v1_Question_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_question_v1_Session_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_question_v1_Session_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_question_v1_GetSessionByJoinCodeRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_question_v1_GetSessionByJoinCodeRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_question_v1_SessionResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_question_v1_SessionResponse_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_question_v1_GetQuestionsRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_question_v1_GetQuestionsRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_question_v1_GetQuestionsResponse_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_question_v1_GetQuestionsResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -36,17 +66,72 @@ public final class QuestionProto extends com.google.protobuf.GeneratedFile {
   static {
     java.lang.String[] descriptorData = {
       "\n\032question/v1/question.proto\022\013question.v" +
-      "1B\276\001\n\030edu.eduquest.question.v1B\rQuestion" +
-      "ProtoP\001ZFgithub.com/EMLarco/Ludivo/apps/" +
-      "game-service/gen/question/v1;questionv1\242" +
-      "\002\003QXX\252\002\013Question.V1\312\002\013Question\\V1\342\002\027Ques" +
-      "tion\\V1\\GPBMetadata\352\002\014Question::V1b\006prot" +
-      "o3"
+      "1\"\233\001\n\010Question\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004text\030\002" +
+      " \001(\tR\004text\022\030\n\007options\030\003 \003(\tR\007options\022#\n\r" +
+      "correct_index\030\004 \001(\005R\014correctIndex\022,\n\022tim" +
+      "e_limit_seconds\030\005 \001(\005R\020timeLimitSeconds\"" +
+      "\222\001\n\007Session\022\016\n\002id\030\001 \001(\tR\002id\022\035\n\nteacher_i" +
+      "d\030\002 \001(\tR\tteacherId\022\024\n\005topic\030\003 \001(\tR\005topic" +
+      "\022\033\n\tjoin_code\030\004 \001(\tR\010joinCode\022%\n\016questio" +
+      "n_count\030\005 \001(\005R\rquestionCount\":\n\033GetSessi" +
+      "onByJoinCodeRequest\022\033\n\tjoin_code\030\001 \001(\tR\010" +
+      "joinCode\"A\n\017SessionResponse\022.\n\007session\030\001" +
+      " \001(\0132\024.question.v1.SessionR\007session\"4\n\023G" +
+      "etQuestionsRequest\022\035\n\nsession_id\030\001 \001(\tR\t" +
+      "sessionId\"K\n\024GetQuestionsResponse\0223\n\tque" +
+      "stions\030\001 \003(\0132\025.question.v1.QuestionR\tque" +
+      "stions2\306\001\n\017QuestionService\022^\n\024GetSession" +
+      "ByJoinCode\022(.question.v1.GetSessionByJoi" +
+      "nCodeRequest\032\034.question.v1.SessionRespon" +
+      "se\022S\n\014GetQuestions\022 .question.v1.GetQues" +
+      "tionsRequest\032!.question.v1.GetQuestionsR" +
+      "esponseB\276\001\n\030edu.eduquest.question.v1B\rQu" +
+      "estionProtoP\001ZFgithub.com/EMLarco/Ludivo" +
+      "/apps/game-service/gen/question/v1;quest" +
+      "ionv1\242\002\003QXX\252\002\013Question.V1\312\002\013Question\\V1\342" +
+      "\002\027Question\\V1\\GPBMetadata\352\002\014Question::V1" +
+      "b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
         new com.google.protobuf.Descriptors.FileDescriptor[] {
         });
+    internal_static_question_v1_Question_descriptor =
+      getDescriptor().getMessageType(0);
+    internal_static_question_v1_Question_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_question_v1_Question_descriptor,
+        new java.lang.String[] { "Id", "Text", "Options", "CorrectIndex", "TimeLimitSeconds", });
+    internal_static_question_v1_Session_descriptor =
+      getDescriptor().getMessageType(1);
+    internal_static_question_v1_Session_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_question_v1_Session_descriptor,
+        new java.lang.String[] { "Id", "TeacherId", "Topic", "JoinCode", "QuestionCount", });
+    internal_static_question_v1_GetSessionByJoinCodeRequest_descriptor =
+      getDescriptor().getMessageType(2);
+    internal_static_question_v1_GetSessionByJoinCodeRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_question_v1_GetSessionByJoinCodeRequest_descriptor,
+        new java.lang.String[] { "JoinCode", });
+    internal_static_question_v1_SessionResponse_descriptor =
+      getDescriptor().getMessageType(3);
+    internal_static_question_v1_SessionResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_question_v1_SessionResponse_descriptor,
+        new java.lang.String[] { "Session", });
+    internal_static_question_v1_GetQuestionsRequest_descriptor =
+      getDescriptor().getMessageType(4);
+    internal_static_question_v1_GetQuestionsRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_question_v1_GetQuestionsRequest_descriptor,
+        new java.lang.String[] { "SessionId", });
+    internal_static_question_v1_GetQuestionsResponse_descriptor =
+      getDescriptor().getMessageType(5);
+    internal_static_question_v1_GetQuestionsResponse_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_question_v1_GetQuestionsResponse_descriptor,
+        new java.lang.String[] { "Questions", });
     descriptor.resolveAllFeaturesImmutable();
   }
 

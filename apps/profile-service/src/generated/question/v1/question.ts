@@ -5,9 +5,78 @@
 // source: question/v1/question.proto
 
 /* eslint-disable */
+import { GrpcMethod, GrpcStreamMethod } from "@nestjs/microservices";
+import { Observable } from "rxjs";
 
 export const protobufPackage = "question.v1";
 
 export const protobufFileName = "question/v1/question.proto";
 
+export interface Question {
+  id: string;
+  text: string;
+  options: string[];
+  correctIndex: number;
+  timeLimitSeconds: number;
+}
+
+export interface Session {
+  id: string;
+  teacherId: string;
+  topic: string;
+  joinCode: string;
+  questionCount: number;
+}
+
+export interface GetSessionByJoinCodeRequest {
+  joinCode: string;
+}
+
+export interface SessionResponse {
+  session?: Session | undefined;
+}
+
+export interface GetQuestionsRequest {
+  sessionId: string;
+}
+
+export interface GetQuestionsResponse {
+  questions: Question[];
+}
+
 export const QUESTION_V1_PACKAGE_NAME = "question.v1";
+
+export interface QuestionServiceClient {
+  getSessionByJoinCode(request: GetSessionByJoinCodeRequest): Observable<SessionResponse>;
+
+  getQuestions(request: GetQuestionsRequest): Observable<GetQuestionsResponse>;
+}
+
+export interface QuestionServiceController {
+  getSessionByJoinCode(
+    request: GetSessionByJoinCodeRequest,
+  ): Promise<SessionResponse> | Observable<SessionResponse> | SessionResponse;
+
+  getQuestions(
+    request: GetQuestionsRequest,
+  ): Promise<GetQuestionsResponse> | Observable<GetQuestionsResponse> | GetQuestionsResponse;
+}
+
+export function QuestionServiceControllerMethods() {
+  return function (constructor: Function) {
+    const grpcMethods: string[] = ["getSessionByJoinCode", "getQuestions"];
+    for (const method of grpcMethods) {
+      const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
+      GrpcMethod("QuestionService", method)(constructor.prototype[method], method, descriptor);
+      Object.defineProperty(constructor.prototype, method, descriptor);
+    }
+    const grpcStreamMethods: string[] = [];
+    for (const method of grpcStreamMethods) {
+      const descriptor: any = Reflect.getOwnPropertyDescriptor(constructor.prototype, method);
+      GrpcStreamMethod("QuestionService", method)(constructor.prototype[method], method, descriptor);
+      Object.defineProperty(constructor.prototype, method, descriptor);
+    }
+  };
+}
+
+export const QUESTION_SERVICE_NAME = "QuestionService";

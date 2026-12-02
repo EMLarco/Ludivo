@@ -44,24 +44,44 @@ def publish_generate(job: dict) -> None:
         conn.close()
 
 
-def start_worker(handler: Callable[[dict], None]) -> threading.Thread:
-    def on_message(ch, method, props, body):
-        ctx = propagate.extract(props.headers or {})
-        with tracer.start_as_current_span("ai.generate process", context=ctx, kind=trace.SpanKind.CONSUMER):
-            try:
-                handler(json.loads(body))
-                ch.basic_ack(method.delivery_tag)
-            except Exception:
-                log.exception("ai.generate falló; mensaje a la DLQ")
-                ch.basic_nack(method.delivery_tag, requeue=False)
+MAX_RETRIES = 3
 
+
+def _backoff(attempt: int) -> None:
+    # shortcut: espera bloqueante en el hilo worker (prefetch=1); con más volumen usar una cola de espera con TTL.
+    time.sleep(min(2**attempt, 8))
+
+
+def handle_delivery(ch, method, props, body: bytes, handler: Callable[[dict], None]) -> None:
+    """ack si el handler va bien; si falla, reencola con x-retries+1; tras MAX_RETRIES, nack -> DLQ."""
+    headers = props.headers or {}
+    with tracer.start_as_current_span("ai.generate process", context=propagate.extract(headers),
+                                      kind=trace.SpanKind.CONSUMER):
+        try:
+            handler(json.loads(body))
+            ch.basic_ack(method.delivery_tag)
+            return
+        except Exception:
+            log.exception("ai.generate falló (intento %s)", headers.get("x-retries", 0))
+        retries = int(headers.get("x-retries", 0))
+        if retries >= MAX_RETRIES:
+            ch.basic_nack(method.delivery_tag, requeue=False)  # DLX -> ai.generate.dlq
+            return
+        _backoff(retries)
+        ch.basic_publish("", QUEUE, body, pika.BasicProperties(
+            content_type="application/json", delivery_mode=2, headers={**headers, "x-retries": retries + 1}))
+        ch.basic_ack(method.delivery_tag)
+
+
+def start_worker(handler: Callable[[dict], None]) -> threading.Thread:
     def run():
         while True:  # reconecta si RabbitMQ se reinicia
             try:
                 conn = pika.BlockingConnection(_params())
                 ch = conn.channel()
+                ch.confirm_delivery()  # el reencolado de reintentos también va confirmado
                 ch.basic_qos(prefetch_count=1)
-                ch.basic_consume(QUEUE, on_message)
+                ch.basic_consume(QUEUE, lambda c, m, p, b: handle_delivery(c, m, p, b, handler))
                 log.info("worker ai.generate escuchando")
                 ch.start_consuming()
             except Exception as e:

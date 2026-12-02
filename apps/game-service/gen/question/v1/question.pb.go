@@ -4,14 +4,13 @@
 // 	protoc        (unknown)
 // source: question/v1/question.proto
 
-// PENDIENTE: contrato sin definir. No agregar mensajes ni servicios hasta confirmarlos.
-
 package questionv1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -22,20 +21,399 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type Question struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Text             string                 `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	Options          []string               `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty"`
+	CorrectIndex     int32                  `protobuf:"varint,4,opt,name=correct_index,json=correctIndex,proto3" json:"correct_index,omitempty"`
+	TimeLimitSeconds int32                  `protobuf:"varint,5,opt,name=time_limit_seconds,json=timeLimitSeconds,proto3" json:"time_limit_seconds,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *Question) Reset() {
+	*x = Question{}
+	mi := &file_question_v1_question_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Question) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Question) ProtoMessage() {}
+
+func (x *Question) ProtoReflect() protoreflect.Message {
+	mi := &file_question_v1_question_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Question.ProtoReflect.Descriptor instead.
+func (*Question) Descriptor() ([]byte, []int) {
+	return file_question_v1_question_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Question) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Question) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *Question) GetOptions() []string {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *Question) GetCorrectIndex() int32 {
+	if x != nil {
+		return x.CorrectIndex
+	}
+	return 0
+}
+
+func (x *Question) GetTimeLimitSeconds() int32 {
+	if x != nil {
+		return x.TimeLimitSeconds
+	}
+	return 0
+}
+
+type Session struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	TeacherId     string                 `protobuf:"bytes,2,opt,name=teacher_id,json=teacherId,proto3" json:"teacher_id,omitempty"`
+	Topic         string                 `protobuf:"bytes,3,opt,name=topic,proto3" json:"topic,omitempty"`
+	JoinCode      string                 `protobuf:"bytes,4,opt,name=join_code,json=joinCode,proto3" json:"join_code,omitempty"`
+	QuestionCount int32                  `protobuf:"varint,5,opt,name=question_count,json=questionCount,proto3" json:"question_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Session) Reset() {
+	*x = Session{}
+	mi := &file_question_v1_question_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Session) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Session) ProtoMessage() {}
+
+func (x *Session) ProtoReflect() protoreflect.Message {
+	mi := &file_question_v1_question_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Session.ProtoReflect.Descriptor instead.
+func (*Session) Descriptor() ([]byte, []int) {
+	return file_question_v1_question_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Session) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Session) GetTeacherId() string {
+	if x != nil {
+		return x.TeacherId
+	}
+	return ""
+}
+
+func (x *Session) GetTopic() string {
+	if x != nil {
+		return x.Topic
+	}
+	return ""
+}
+
+func (x *Session) GetJoinCode() string {
+	if x != nil {
+		return x.JoinCode
+	}
+	return ""
+}
+
+func (x *Session) GetQuestionCount() int32 {
+	if x != nil {
+		return x.QuestionCount
+	}
+	return 0
+}
+
+type GetSessionByJoinCodeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	JoinCode      string                 `protobuf:"bytes,1,opt,name=join_code,json=joinCode,proto3" json:"join_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetSessionByJoinCodeRequest) Reset() {
+	*x = GetSessionByJoinCodeRequest{}
+	mi := &file_question_v1_question_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetSessionByJoinCodeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetSessionByJoinCodeRequest) ProtoMessage() {}
+
+func (x *GetSessionByJoinCodeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_question_v1_question_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetSessionByJoinCodeRequest.ProtoReflect.Descriptor instead.
+func (*GetSessionByJoinCodeRequest) Descriptor() ([]byte, []int) {
+	return file_question_v1_question_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetSessionByJoinCodeRequest) GetJoinCode() string {
+	if x != nil {
+		return x.JoinCode
+	}
+	return ""
+}
+
+type SessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *Session               `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionResponse) Reset() {
+	*x = SessionResponse{}
+	mi := &file_question_v1_question_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionResponse) ProtoMessage() {}
+
+func (x *SessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_question_v1_question_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionResponse.ProtoReflect.Descriptor instead.
+func (*SessionResponse) Descriptor() ([]byte, []int) {
+	return file_question_v1_question_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SessionResponse) GetSession() *Session {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
+type GetQuestionsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetQuestionsRequest) Reset() {
+	*x = GetQuestionsRequest{}
+	mi := &file_question_v1_question_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetQuestionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetQuestionsRequest) ProtoMessage() {}
+
+func (x *GetQuestionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_question_v1_question_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetQuestionsRequest.ProtoReflect.Descriptor instead.
+func (*GetQuestionsRequest) Descriptor() ([]byte, []int) {
+	return file_question_v1_question_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetQuestionsRequest) GetSessionId() string {
+	if x != nil {
+		return x.SessionId
+	}
+	return ""
+}
+
+type GetQuestionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Questions     []*Question            `protobuf:"bytes,1,rep,name=questions,proto3" json:"questions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetQuestionsResponse) Reset() {
+	*x = GetQuestionsResponse{}
+	mi := &file_question_v1_question_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetQuestionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetQuestionsResponse) ProtoMessage() {}
+
+func (x *GetQuestionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_question_v1_question_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetQuestionsResponse.ProtoReflect.Descriptor instead.
+func (*GetQuestionsResponse) Descriptor() ([]byte, []int) {
+	return file_question_v1_question_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetQuestionsResponse) GetQuestions() []*Question {
+	if x != nil {
+		return x.Questions
+	}
+	return nil
+}
+
 var File_question_v1_question_proto protoreflect.FileDescriptor
 
 const file_question_v1_question_proto_rawDesc = "" +
 	"\n" +
-	"\x1aquestion/v1/question.proto\x12\vquestion.v1B\xbe\x01\n" +
+	"\x1aquestion/v1/question.proto\x12\vquestion.v1\"\x9b\x01\n" +
+	"\bQuestion\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x18\n" +
+	"\aoptions\x18\x03 \x03(\tR\aoptions\x12#\n" +
+	"\rcorrect_index\x18\x04 \x01(\x05R\fcorrectIndex\x12,\n" +
+	"\x12time_limit_seconds\x18\x05 \x01(\x05R\x10timeLimitSeconds\"\x92\x01\n" +
+	"\aSession\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
+	"\n" +
+	"teacher_id\x18\x02 \x01(\tR\tteacherId\x12\x14\n" +
+	"\x05topic\x18\x03 \x01(\tR\x05topic\x12\x1b\n" +
+	"\tjoin_code\x18\x04 \x01(\tR\bjoinCode\x12%\n" +
+	"\x0equestion_count\x18\x05 \x01(\x05R\rquestionCount\":\n" +
+	"\x1bGetSessionByJoinCodeRequest\x12\x1b\n" +
+	"\tjoin_code\x18\x01 \x01(\tR\bjoinCode\"A\n" +
+	"\x0fSessionResponse\x12.\n" +
+	"\asession\x18\x01 \x01(\v2\x14.question.v1.SessionR\asession\"4\n" +
+	"\x13GetQuestionsRequest\x12\x1d\n" +
+	"\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\"K\n" +
+	"\x14GetQuestionsResponse\x123\n" +
+	"\tquestions\x18\x01 \x03(\v2\x15.question.v1.QuestionR\tquestions2\xc6\x01\n" +
+	"\x0fQuestionService\x12^\n" +
+	"\x14GetSessionByJoinCode\x12(.question.v1.GetSessionByJoinCodeRequest\x1a\x1c.question.v1.SessionResponse\x12S\n" +
+	"\fGetQuestions\x12 .question.v1.GetQuestionsRequest\x1a!.question.v1.GetQuestionsResponseB\xbe\x01\n" +
 	"\x18edu.eduquest.question.v1B\rQuestionProtoP\x01ZFgithub.com/EMLarco/Ludivo/apps/game-service/gen/question/v1;questionv1\xa2\x02\x03QXX\xaa\x02\vQuestion.V1\xca\x02\vQuestion\\V1\xe2\x02\x17Question\\V1\\GPBMetadata\xea\x02\fQuestion::V1b\x06proto3"
 
-var file_question_v1_question_proto_goTypes = []any{}
+var (
+	file_question_v1_question_proto_rawDescOnce sync.Once
+	file_question_v1_question_proto_rawDescData []byte
+)
+
+func file_question_v1_question_proto_rawDescGZIP() []byte {
+	file_question_v1_question_proto_rawDescOnce.Do(func() {
+		file_question_v1_question_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_question_v1_question_proto_rawDesc), len(file_question_v1_question_proto_rawDesc)))
+	})
+	return file_question_v1_question_proto_rawDescData
+}
+
+var file_question_v1_question_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_question_v1_question_proto_goTypes = []any{
+	(*Question)(nil),                    // 0: question.v1.Question
+	(*Session)(nil),                     // 1: question.v1.Session
+	(*GetSessionByJoinCodeRequest)(nil), // 2: question.v1.GetSessionByJoinCodeRequest
+	(*SessionResponse)(nil),             // 3: question.v1.SessionResponse
+	(*GetQuestionsRequest)(nil),         // 4: question.v1.GetQuestionsRequest
+	(*GetQuestionsResponse)(nil),        // 5: question.v1.GetQuestionsResponse
+}
 var file_question_v1_question_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: question.v1.SessionResponse.session:type_name -> question.v1.Session
+	0, // 1: question.v1.GetQuestionsResponse.questions:type_name -> question.v1.Question
+	2, // 2: question.v1.QuestionService.GetSessionByJoinCode:input_type -> question.v1.GetSessionByJoinCodeRequest
+	4, // 3: question.v1.QuestionService.GetQuestions:input_type -> question.v1.GetQuestionsRequest
+	3, // 4: question.v1.QuestionService.GetSessionByJoinCode:output_type -> question.v1.SessionResponse
+	5, // 5: question.v1.QuestionService.GetQuestions:output_type -> question.v1.GetQuestionsResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_question_v1_question_proto_init() }
@@ -49,12 +427,13 @@ func file_question_v1_question_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_question_v1_question_proto_rawDesc), len(file_question_v1_question_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   0,
+			NumMessages:   6,
 			NumExtensions: 0,
-			NumServices:   0,
+			NumServices:   1,
 		},
 		GoTypes:           file_question_v1_question_proto_goTypes,
 		DependencyIndexes: file_question_v1_question_proto_depIdxs,
+		MessageInfos:      file_question_v1_question_proto_msgTypes,
 	}.Build()
 	File_question_v1_question_proto = out.File
 	file_question_v1_question_proto_goTypes = nil
