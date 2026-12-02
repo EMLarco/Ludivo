@@ -37,7 +37,7 @@ http:
       middlewares: [cors, rate-limit]
       service: game-service
     game-ws:
-      rule: "PathPrefix(`/game`)"   # WebSocket (Socket.io): Traefik hace el upgrade sin config extra
+      rule: "PathPrefix(`/game`)"   # WebSocket nativo (Gorilla) en /game/ws: Traefik hace el upgrade sin config extra
       priority: 10
       entryPoints: [web]
       middlewares: [rate-limit]
