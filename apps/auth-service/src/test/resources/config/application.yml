@@ -4,3 +4,4 @@ spring:
     url: jdbc:h2:mem:auth;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
 JWT_SECRET: test-access-secret-at-least-32-bytes-long
 JWT_REFRESH_SECRET: test-refresh-secret-at-least-32-bytes-long
+GRPC_PORT: 0 # puerto libre: varios contextos de test no chocan

@@ -23,5 +23,9 @@ public final class Dtos {
         static UserDto of(User u) { return new UserDto(u.getId(), u.getEmail(), u.getFullName(), u.getRole().name()); }
     }
 
+    public record GuestRequest(@NotBlank @Size(min = 2, max = 40) String displayName) {}
+
+    public record GuestResponse(String guestToken, long expiresIn, UserDto guest) {}
+
     public record TokenResponse(String accessToken, String refreshToken, long expiresIn, UserDto user) {}
 }
