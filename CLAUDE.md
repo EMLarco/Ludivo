@@ -11,7 +11,7 @@ Especificación funcional previa (monolingual NestJS, aún válida para dominio/
 |---|---|---|---|
 | auth-service | Java 21 + Spring Boot 3.3 | 3001 | 50051 |
 | question-service | Python 3.12 + FastAPI | 3002 | 50052 |
-| game-service | Go 1.23 + Fiber v2 + Gorilla/WS | 3003 | — |
+| game-service | Go 1.26 + Fiber v2 + Gorilla/WS (1.23 ya no compila con OTel/gRPC actuales) | 3003 | — |
 | results-service | C# .NET 8 + ASP.NET Core | 3004 | 50056 |
 | profile-service | Node 22 + NestJS 10 | 3005 | 50055 |
 | frontend | React 18 + Vite + TS + Tailwind | 5173 | — |
