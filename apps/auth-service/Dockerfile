@@ -1,21 +1,21 @@
 # Contexto de build: raíz del repo (ver docker-compose.yml)
-FROM node:20-alpine AS build
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-WORKDIR /repo
-COPY . .
-RUN pnpm install --frozen-lockfile --filter auth-service...
-RUN pnpm --filter auth-service build
+FROM gradle:8.10-jdk21 AS build
+WORKDIR /app
+COPY apps/auth-service/ .
+# `gradle build` compila (incluidos los stubs gRPC) y corre los tests
+RUN gradle build --no-daemon -q
 
-FROM node:20-alpine AS runtime
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-ENV NODE_ENV=production
-WORKDIR /repo
-COPY --from=build /repo/package.json /repo/pnpm-lock.yaml /repo/pnpm-workspace.yaml /repo/.npmrc ./
-COPY --from=build /repo/apps/auth-service/package.json apps/auth-service/
-RUN pnpm install --prod --frozen-lockfile --filter auth-service...
-COPY --from=build /repo/apps/auth-service/dist apps/auth-service/dist
-WORKDIR /repo/apps/auth-service
-ENV PORT=3001
+FROM eclipse-temurin:21-jre-alpine AS runtime
+WORKDIR /app
+# OpenTelemetry vía Java agent: instrumenta Spring MVC/HTTP/gRPC/JDBC sin código.
+ADD https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.10.0/opentelemetry-javaagent.jar /otel/javaagent.jar
+COPY --from=build /app/build/libs/auth-service.jar app.jar
+RUN chmod 444 /otel/javaagent.jar
+ENV PORT=3001 \
+    JAVA_TOOL_OPTIONS="-javaagent:/otel/javaagent.jar" \
+    OTEL_EXPORTER_OTLP_PROTOCOL=grpc \
+    OTEL_METRICS_EXPORTER=none \
+    OTEL_LOGS_EXPORTER=none
 EXPOSE 3001
-USER node
-CMD ["node", "dist/main.js"]
+USER 1000
+CMD ["java", "-jar", "app.jar"]

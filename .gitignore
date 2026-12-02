@@ -6,3 +6,12 @@ dist/
 coverage/
 .vite/
 *.tsbuildinfo
+
+# Java / Python / Go / .NET
+build/
+.gradle/
+__pycache__/
+.venv/
+.pytest_cache/
+bin/
+obj/

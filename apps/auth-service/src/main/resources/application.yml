@@ -1,0 +1,19 @@
+server:
+  port: ${PORT:3001}
+
+spring:
+  application:
+    name: auth-service
+
+# Prometheus scrapea /metrics (igual que el resto de servicios).
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: prometheus
+      path-mapping:
+        prometheus: metrics
+  metrics:
+    tags:
+      service: auth-service
