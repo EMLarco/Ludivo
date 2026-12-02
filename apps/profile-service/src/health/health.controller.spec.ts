@@ -15,3 +15,10 @@ describe('HealthController', () => {
     expect(controller.check()).toEqual({ status: 'ok', service: 'profile-service' });
   });
 });
+
+describe('stubs gRPC generados (buf + ts-proto)', () => {
+  it('exponen el contrato ProfileService', async () => {
+    const { PROFILE_V1_PACKAGE_NAME, PROFILE_SERVICE_NAME } = await import('../generated/profile/v1/profile');
+    expect([PROFILE_V1_PACKAGE_NAME, PROFILE_SERVICE_NAME]).toEqual(['profile.v1', 'ProfileService']);
+  });
+});
