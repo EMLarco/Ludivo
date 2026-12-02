@@ -54,6 +54,18 @@ http:
       entryPoints: [web]
       middlewares: [cors, rate-limit]
       service: profile-service
+    results-health:
+      rule: "Path(`/api/results/health`)"
+      priority: 100
+      entryPoints: [web]
+      middlewares: [cors, rate-limit, health-path]
+      service: results-service
+    results:
+      rule: "PathPrefix(`/api/results`)"
+      priority: 10
+      entryPoints: [web]
+      middlewares: [cors, rate-limit]
+      service: results-service
   services:
     auth-service:
       loadBalancer:
@@ -71,3 +83,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://profile-service:3005"
+    results-service:
+      loadBalancer:
+        servers:
+          - url: "http://results-service:3004"

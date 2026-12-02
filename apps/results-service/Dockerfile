@@ -1,21 +1,15 @@
 # Contexto de build: raíz del repo (ver docker-compose.yml)
-FROM node:20-alpine AS build
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-WORKDIR /repo
-COPY . .
-RUN pnpm install --frozen-lockfile --filter results-service...
-RUN pnpm --filter results-service build
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY apps/results-service/ .
+# Los tests corren en el build: si fallan, `docker compose build` falla.
+RUN dotnet test tests/ResultsService.Tests.csproj -c Release \
+ && dotnet publish ResultsService.csproj -c Release -o /out --no-restore
 
-FROM node:20-alpine AS runtime
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-ENV NODE_ENV=production
-WORKDIR /repo
-COPY --from=build /repo/package.json /repo/pnpm-lock.yaml /repo/pnpm-workspace.yaml /repo/.npmrc ./
-COPY --from=build /repo/apps/results-service/package.json apps/results-service/
-RUN pnpm install --prod --frozen-lockfile --filter results-service...
-COPY --from=build /repo/apps/results-service/dist apps/results-service/dist
-WORKDIR /repo/apps/results-service
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS runtime
+WORKDIR /app
+COPY --from=build /out .
 ENV PORT=3004
 EXPOSE 3004
-USER node
-CMD ["node", "dist/main.js"]
+USER app
+CMD ["dotnet", "ResultsService.dll"]
