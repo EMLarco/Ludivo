@@ -1,0 +1,42 @@
+package main
+
+import (
+	"io"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	authv1 "github.com/EMLarco/Ludivo/apps/game-service/gen/auth/v1"
+	"google.golang.org/protobuf/proto"
+)
+
+func TestHealth(t *testing.T) {
+	resp, err := newApp().Test(httptest.NewRequest("GET", "/health", nil))
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("GET /health: status=%v err=%v", resp.StatusCode, err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if !strings.Contains(string(body), `"status":"ok"`) {
+		t.Fatalf("body inesperado: %s", body)
+	}
+}
+
+func TestMetrics(t *testing.T) {
+	resp, err := newApp().Test(httptest.NewRequest("GET", "/metrics", nil))
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("GET /metrics: status=%v err=%v", resp.StatusCode, err)
+	}
+}
+
+// El game-service es cliente de AuthService (Día 17): los stubs deben compilar y serializar.
+func TestGeneratedStubs(t *testing.T) {
+	var _ = authv1.NewAuthServiceClient
+	in := &authv1.ValidateTokenRequest{}
+	b, err := proto.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := proto.Unmarshal(b, &authv1.ValidateTokenRequest{}); err != nil {
+		t.Fatal(err)
+	}
+}

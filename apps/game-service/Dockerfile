@@ -1,21 +1,15 @@
 # Contexto de build: raíz del repo (ver docker-compose.yml)
-FROM node:20-alpine AS build
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-WORKDIR /repo
-COPY . .
-RUN pnpm install --frozen-lockfile --filter game-service...
-RUN pnpm --filter game-service build
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY apps/game-service/go.mod apps/game-service/go.sum ./
+RUN go mod download
+COPY apps/game-service/ .
+# Los tests corren en el build: si fallan, `docker compose build` falla.
+RUN go vet ./... && go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/game-service ./cmd
 
-FROM node:20-alpine AS runtime
-RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
-ENV NODE_ENV=production
-WORKDIR /repo
-COPY --from=build /repo/package.json /repo/pnpm-lock.yaml /repo/pnpm-workspace.yaml /repo/.npmrc ./
-COPY --from=build /repo/apps/game-service/package.json apps/game-service/
-RUN pnpm install --prod --frozen-lockfile --filter game-service...
-COPY --from=build /repo/apps/game-service/dist apps/game-service/dist
-WORKDIR /repo/apps/game-service
+FROM alpine:3.20 AS runtime
+COPY --from=build /out/game-service /usr/local/bin/game-service
 ENV PORT=3003
 EXPOSE 3003
-USER node
-CMD ["node", "dist/main.js"]
+USER 1000
+CMD ["game-service"]
