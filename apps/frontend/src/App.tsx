@@ -1,49 +1,63 @@
-import { useEffect, useState } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { api } from './api';
+import { useAuth } from './auth';
+import { LoginPage, RegisterPage } from './pages/Auth';
+import JoinPage from './pages/Join';
+import PlayPage from './pages/Play';
+import StatusPage from './pages/Status';
+import { Button, Card } from './ui';
 
-const API = import.meta.env.VITE_API_URL ?? 'http://localhost:8080/api';
-const CHECKS = [
-  { label: 'auth', path: '/auth/health' },
-  { label: 'question (sessions)', path: '/sessions/health' },
-  { label: 'game', path: '/game/health' },
-  { label: 'profile', path: '/profile/health' },
-  { label: 'results', path: '/results/health' },
-];
+function Header() {
+  const { user, refreshToken, clear } = useAuth();
+  const navigate = useNavigate();
+  function logout() {
+    if (refreshToken) api('/auth/logout', { method: 'POST', body: { refreshToken } }).catch(() => {});
+    clear();
+    navigate('/');
+  }
+  return (
+    <header className="flex items-center gap-4 bg-white px-6 py-3 shadow-sm">
+      <Link to="/" className="text-xl font-extrabold text-indigo-600">Ludivo</Link>
+      <div className="ml-auto flex items-center gap-3 text-sm">
+        {user ? (
+          <>
+            <span className="text-gray-600">{user.fullName} · {user.role.toLowerCase()}</span>
+            <Button variant="ghost" onClick={logout}>Salir</Button>
+          </>
+        ) : (
+          <Link to="/login" className="text-indigo-600">Iniciar sesión</Link>
+        )}
+      </div>
+    </header>
+  );
+}
 
-type Status = 'loading' | 'ok' | 'down';
+function Home() {
+  return (
+    <Card className="mx-auto mt-16 max-w-md space-y-4 text-center">
+      <h1 className="text-3xl font-extrabold">Ludivo</h1>
+      <p className="text-gray-600">Aprende jugando: preguntas generadas con IA, en vivo con tu clase.</p>
+      <Link to="/join"><Button className="w-full">Unirme con código</Button></Link>
+      <Link to="/login" className="block"><Button variant="ghost" className="w-full">Soy docente</Button></Link>
+    </Card>
+  );
+}
 
 export default function App() {
-  const [status, setStatus] = useState<Record<string, Status>>({});
-
-  useEffect(() => {
-    CHECKS.forEach(async ({ path }) => {
-      setStatus((s) => ({ ...s, [path]: 'loading' }));
-      try {
-        const res = await fetch(`${API}${path}`);
-        setStatus((s) => ({ ...s, [path]: res.ok ? 'ok' : 'down' }));
-      } catch {
-        setStatus((s) => ({ ...s, [path]: 'down' }));
-      }
-    });
-  }, []);
-
   return (
-    <main className="mx-auto max-w-md p-8">
-      <h1 className="text-2xl font-bold">Ludivo</h1>
-      <p className="mb-4 text-sm text-gray-500">Estado de servicios vía Traefik ({API})</p>
-      <ul className="space-y-2">
-        {CHECKS.map(({ label, path }) => {
-          const s = status[path] ?? 'loading';
-          const color = s === 'ok' ? 'bg-green-500' : s === 'down' ? 'bg-red-500' : 'bg-yellow-400';
-          return (
-            <li key={path} className="flex items-center gap-3 rounded border p-3">
-              <span className={`h-3 w-3 rounded-full ${color}`} />
-              <span className="font-medium">{label}</span>
-              <code className="ml-auto text-xs text-gray-500">{path}</code>
-              <span className="text-sm">{s}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </main>
+    <BrowserRouter>
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/join" element={<JoinPage />} />
+          <Route path="/play/:sessionId" element={<PlayPage />} />
+          <Route path="/status" element={<StatusPage />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </div>
+    </BrowserRouter>
   );
 }
