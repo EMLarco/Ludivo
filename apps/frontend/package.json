@@ -7,13 +7,15 @@
     "dev": "vite --host --port 5173",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host --port 5173",
-    "test": "echo \"sin tests en Día 1\""
+    "test": "vitest run"
   },
   "dependencies": {
+    "@vitejs/plugin-react": "^6.3.0",
     "react": "18",
     "react-dom": "18",
+    "react-router-dom": "6",
     "vite": "^8.3.8",
-    "@vitejs/plugin-react": "^6.3.0"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/react": "18",
@@ -21,6 +23,7 @@
     "autoprefixer": "^10.6.2",
     "postcss": "^8.5.32",
     "tailwindcss": "3",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
