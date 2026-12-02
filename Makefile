@@ -3,7 +3,7 @@ COMPOSE := docker compose -f docker-compose.yml -f docker-compose.dev.yml
 
 .PHONY: proto up down test logs ps
 
-proto: ## Genera los stubs TS desde proto/
+proto: ## Genera stubs (Go, Java, Python, C#, TS) desde proto/
 	pnpm install
 	pnpm proto
 

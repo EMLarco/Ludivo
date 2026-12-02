@@ -1,12 +1,48 @@
 version: v2
+# Ejecutar desde la raíz del repo (`make proto`): las rutas `out` son relativas a la raíz.
+# clean: true BORRA cada `out` antes de generar -> cada `out` debe contener SOLO código generado.
 clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/EMLarco/Ludivo/apps/game-service/gen
+    - file_option: java_package_prefix
+      value: edu.eduquest
 plugins:
-  # NOTA: nestJs=true genera interfaces/decoradores para @nestjs/microservices
-  # y NO debe combinarse con outputServices=grpc-js (ts-proto los trata como alternativas).
+  # --- Go (game-service) ---
+  - remote: buf.build/protocolbuffers/go
+    out: apps/game-service/gen
+    opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: apps/game-service/gen
+    opt: paths=source_relative
+
+  # --- Java (auth-service); Gradle añade src/generated/java como sourceSet (Día 3) ---
+  - remote: buf.build/protocolbuffers/java
+    out: apps/auth-service/src/generated/java
+  - remote: buf.build/grpc/java
+    out: apps/auth-service/src/generated/java
+
+  # --- Python (question-service) ---
+  - remote: buf.build/protocolbuffers/python
+    out: apps/question-service/generated
+  - remote: buf.build/protocolbuffers/pyi
+    out: apps/question-service/generated
+  - remote: buf.build/grpc/python
+    out: apps/question-service/generated
+
+  # --- C# (results-service) ---
+  - remote: buf.build/protocolbuffers/csharp
+    out: apps/results-service/Generated
+  - remote: buf.build/grpc/csharp
+    out: apps/results-service/Generated
+
+  # --- TypeScript (ts-proto). nestJs=true NO se combina con outputServices=grpc-js ---
   - local: protoc-gen-ts_proto
-    out: src/generated
-    opt:
-      - nestJs=true
-      - esModuleInterop=true
-      - useOptionals=messages
-      - snakeToCamel=true
+    out: apps/profile-service/src/generated
+    opt: [nestJs=true, esModuleInterop=true, useOptionals=messages, snakeToCamel=true]
+  # shortcut: copia para los servicios NestJS actuales; borrar cuando Días 3-7 los reemplacen.
+  - local: protoc-gen-ts_proto
+    out: packages/shared-grpc/src/generated
+    opt: [nestJs=true, esModuleInterop=true, useOptionals=messages, snakeToCamel=true]
