@@ -18,6 +18,8 @@ COPY --from=build /repo/apps/frontend/package.json apps/frontend/
 RUN pnpm install --prod --frozen-lockfile --filter frontend...
 COPY --from=build /repo/apps/frontend/dist apps/frontend/dist
 COPY --from=build /repo/apps/frontend/vite.config.ts apps/frontend/
+# vite preview escribe un .mjs temporal junto a vite.config.ts
+RUN chown node:node apps/frontend
 WORKDIR /repo/apps/frontend
 EXPOSE 5173
 USER node

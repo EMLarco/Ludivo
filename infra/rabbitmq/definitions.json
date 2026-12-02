@@ -1,8 +1,27 @@
 {
   "rabbit_version": "3.13.0",
+  "users": [
+    {
+      "name": "eduquest",
+      "password_hash": "GQKjdfUNWu0HoaMBg3yIcm1t7OulLwAcyzpohXhyAKz7z2r0",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [
+        "administrator"
+      ]
+    }
+  ],
   "vhosts": [
     {
       "name": "/"
+    }
+  ],
+  "permissions": [
+    {
+      "user": "eduquest",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
     }
   ],
   "exchanges": [
