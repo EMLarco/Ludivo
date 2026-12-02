@@ -81,5 +81,5 @@ func Service(t testing.TB) (*game.Service, *redis.Client) {
 		t.Fatal(err)
 	}
 	return &game.Service{Auth: Auth{}, Questions: Questions{Qs: DefaultQuestions()}, Profiles: Profiles{},
-		Store: store.New(rdb), Registry: reg}, rdb
+		Store: store.New(rdb), Registry: reg, Hub: game.NewHub(rdb)}, rdb
 }

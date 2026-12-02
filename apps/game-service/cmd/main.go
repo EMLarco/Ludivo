@@ -36,6 +36,7 @@ func newApp(svc *game.Service) *fiber.App {
 	})
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	api.Register(app, svc)
+	api.RegisterWS(app, svc)
 	return app
 }
 
@@ -68,7 +69,7 @@ func main() {
 		log.Fatal(err)
 	}
 	svc := &game.Service{Auth: grpcClients, Questions: grpcClients, Profiles: grpcClients,
-		Store: store.New(rdb), Registry: registry}
+		Store: store.New(rdb), Registry: registry, Hub: game.NewHub(rdb)}
 
 	app := newApp(svc)
 	go func() {
