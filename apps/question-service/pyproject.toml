@@ -1,0 +1,27 @@
+[project]
+name = "question-service"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "pydantic>=2.9",
+  "prometheus-client>=0.21",
+  # >= versión con la que buf generó los stubs (cabecera "Protobuf Python Version")
+  "protobuf>=7.36.2",
+  "grpcio>=1.86",
+  "opentelemetry-sdk>=1.28",
+  "opentelemetry-exporter-otlp-proto-grpc>=1.28",
+  "opentelemetry-instrumentation-fastapi>=0.49b0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "httpx>=0.27"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+# Los stubs de buf importan `from auth.v1 import ...`, así que generated/ va en el path.
+pythonpath = [".", "generated"]
+testpaths = ["tests"]
