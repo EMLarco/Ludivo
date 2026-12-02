@@ -4,17 +4,26 @@ Plataforma educativa distribuida con IA. Monorepo pnpm: microservicios polyglot 
 Especificación: [docs/eduquest-ai-fase1-v2.0-final.md](docs/eduquest-ai-fase1-v2.0-final.md) · Reglas: [CLAUDE.md](CLAUDE.md) · Roadmap: [PROMPT_MAESTRO.md](PROMPT_MAESTRO.md)
 
 ## Requisitos
-Node 20, pnpm 9 (`.tool-versions`), Docker con Compose v2, GNU make. (`buf` se instala como devDependency de `packages/shared-grpc`.)
+Docker con Compose v2, GNU make y curl. Nada más para levantar el sistema: cada servicio
+compila y corre sus tests dentro de su imagen. Para regenerar stubs (`make proto`): Node 22 + pnpm 9.
+
+| Servicio | Stack | HTTP | gRPC |
+|---|---|---|---|
+| auth-service | Java 21 + Spring Boot 3.3 | 3001 | 50051 |
+| question-service | Python 3.12 + FastAPI | 3002 | 50052 |
+| game-service | Go 1.26 + Fiber v2 | 3003 | — |
+| results-service | C# .NET 8 + ASP.NET Core | 3004 | 50056 |
+| profile-service | Node 22 + NestJS 10 | 3005 | 50055 |
+| frontend | React 18 + Vite + Tailwind | 5173 | — |
 
 ## Quick-start
 ```bash
-pnpm install
-make proto     # genera stubs gRPC en packages/shared-grpc/src/generated
-make test      # tests Jest de cada servicio
-make up        # copia .env.example -> .env si falta, construye y levanta todo
+make up        # copia .env.example -> .env si falta, construye (con tests) y levanta todo
+make health    # /api/{auth,sessions,game,profile,results}/health vía gateway + frontend
+make test      # reconstruye todas las imágenes; cada build corre los tests de su servicio
 make ps
-curl http://localhost:8080/api/auth/health
 ```
+Desde cero: `make clean && make up && make health`.
 
 ## URLs
 | | |
@@ -29,4 +38,4 @@ curl http://localhost:8080/api/auth/health
 Puertos directos de servicios (3001–3005) solo en `docker-compose.dev.yml` (usado por `make up`).
 
 ## Comandos
-`make proto` · `make up` · `make down` · `make test` · `make logs` · `make ps`
+`make proto` · `make up` · `make down` · `make test` · `make health` · `make logs` · `make ps` · `make clean`
