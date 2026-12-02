@@ -3,6 +3,8 @@ package edu.eduquest.auth.api;
 import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 
 import edu.eduquest.auth.api.Dtos.*;
+import edu.eduquest.auth.guest.GuestIdentity;
+import edu.eduquest.auth.guest.GuestIdentityRepository;
 import edu.eduquest.auth.token.JwtService;
 import edu.eduquest.auth.user.UserRepository;
 import io.jsonwebtoken.Claims;
@@ -19,11 +21,22 @@ public class AuthController {
     private final AuthService auth;
     private final JwtService jwt;
     private final UserRepository users;
+    private final GuestIdentityRepository guests;
 
-    public AuthController(AuthService auth, JwtService jwt, UserRepository users) {
+    public AuthController(AuthService auth, JwtService jwt, UserRepository users, GuestIdentityRepository guests) {
         this.auth = auth;
         this.jwt = jwt;
         this.users = users;
+        this.guests = guests;
+    }
+
+    /** Invitado sin registro: token con scope "guest" (12 h) válido solo para unirse a partidas. */
+    @PostMapping("/guest")
+    @ResponseStatus(HttpStatus.CREATED)
+    public GuestResponse guest(@Valid @RequestBody GuestRequest req) {
+        var g = guests.save(new GuestIdentity(req.displayName().trim()));
+        return new GuestResponse(jwt.guestToken(g.getId(), g.getDisplayName()), JwtService.GUEST_TTL.toSeconds(),
+            new UserDto(g.getId(), null, g.getDisplayName(), "GUEST"));
     }
 
     @PostMapping("/register")

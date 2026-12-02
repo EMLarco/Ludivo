@@ -51,6 +51,17 @@ class AuthControllerTest {
     }
 
     @Test
+    void guestGetsGuestScopedToken() throws Exception {
+        var res = postJson("/api/auth/guest", "{\"displayName\":\"AnaPro\"}", 201);
+        String token = JsonPath.read(res, "$.guestToken");
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.role").value("GUEST"))
+            .andExpect(jsonPath("$.fullName").value("AnaPro"));
+        postJson("/api/auth/guest", "{\"displayName\":\"A\"}", 400);
+    }
+
+    @Test
     void rejectsInvalidInput() throws Exception {
         postJson("/api/auth/register", "{\"email\":\"no-es-email\",\"password\":\"secreto123\",\"fullName\":\"X\"}", 400);
         postJson("/api/auth/register", "{\"email\":\"a@b.dev\",\"password\":\"corta\",\"fullName\":\"X\"}", 400);
