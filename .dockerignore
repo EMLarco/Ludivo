@@ -5,3 +5,9 @@
 docs
 infra
 *.md
+**/build
+**/.gradle
+**/__pycache__
+**/.venv
+**/bin
+**/obj
