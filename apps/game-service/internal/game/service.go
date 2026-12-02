@@ -4,6 +4,7 @@ package game
 import (
 	"context"
 	"errors"
+	"log"
 	"strings"
 	"time"
 
@@ -25,6 +26,7 @@ type Service struct {
 	Profiles  clients.Profiles
 	Store     *store.Store
 	Registry  *modules.Registry
+	Hub       *Hub
 	Now       func() time.Time
 }
 
@@ -83,8 +85,50 @@ func (s *Service) Join(ctx context.Context, token, joinCode string, avatar *clie
 			p.Avatar = a
 		} // si profile-service no responde, se queda el avatar elegido/por defecto
 	}
-	p, _, err = s.Store.AddPlayer(ctx, meta.SessionID, p)
-	return meta, p, err
+	p, created, err := s.Store.AddPlayer(ctx, meta.SessionID, p)
+	if err != nil {
+		return store.Meta{}, store.Player{}, err
+	}
+	if created {
+		if err := s.Hub.Broadcast(ctx, meta.SessionID, Event{Type: "lobby.player.joined", Payload: p}); err != nil {
+			log.Printf("broadcast lobby.player.joined: %v", err) // el jugador ya está dentro; el lobby se resincroniza al conectar
+		}
+	}
+	return meta, p, nil
+}
+
+// Authorize decide quién abre un WebSocket de la sala: su docente o un jugador que ya hizo join.
+func (s *Service) Authorize(ctx context.Context, token, sessionID string) (clients.Identity, error) {
+	id, err := s.Auth.Validate(ctx, token)
+	if err != nil {
+		return clients.Identity{}, err
+	}
+	meta, err := s.Store.Meta(ctx, sessionID)
+	if err != nil {
+		return clients.Identity{}, err
+	}
+	if id.Role == "TEACHER" {
+		if id.ID != meta.TeacherID {
+			return clients.Identity{}, ErrForbidden
+		}
+		return id, nil
+	}
+	if _, ok, err := s.Store.Player(ctx, sessionID, id.ID); err != nil || !ok {
+		return clients.Identity{}, errors.Join(ErrForbidden, err)
+	}
+	return id, nil
+}
+
+// Snapshot es el primer mensaje de cada conexión: el estado completo de la sala.
+func (s *Service) Snapshot(ctx context.Context, sessionID string) (Event, error) {
+	meta, players, err := s.Lobby(ctx, sessionID)
+	if err != nil {
+		return Event{}, err
+	}
+	return Event{Type: "lobby.state", Payload: map[string]any{
+		"sessionId": meta.SessionID, "topic": meta.Topic, "status": meta.Status, "gameType": meta.GameType,
+		"questionCount": meta.QuestionCount, "players": players,
+	}}, nil
 }
 
 func (s *Service) Lobby(ctx context.Context, sessionID string) (store.Meta, []store.Player, error) {
@@ -94,4 +138,9 @@ func (s *Service) Lobby(ctx context.Context, sessionID string) (store.Meta, []st
 	}
 	players, err := s.Store.Players(ctx, sessionID)
 	return meta, players, err
+}
+
+// HandleMessage procesa lo que manda un cliente por WS. Día 19: player.answer.
+func (s *Service) HandleMessage(_ context.Context, c *Client, raw []byte) {
+	s.Hub.Send(c, Event{Type: "error", Payload: map[string]string{"message": "mensaje no soportado"}})
 }
