@@ -3,6 +3,7 @@ package testkit
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -62,6 +63,30 @@ func (Profiles) Avatar(context.Context, string) (clients.Avatar, error) {
 	return clients.Avatar{}, clients.ErrUnavailable
 }
 
+// MQ captura lo publicado en RabbitMQ.
+type MQ struct {
+	mu        sync.Mutex
+	published []Message
+}
+
+type Message struct {
+	Exchange, RoutingKey, ID string
+	Body                     []byte
+}
+
+func (m *MQ) Publish(_ context.Context, exchange, routingKey, id string, body []byte) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.published = append(m.published, Message{exchange, routingKey, id, body})
+	return nil
+}
+
+func (m *MQ) Messages() []Message {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]Message(nil), m.published...)
+}
+
 // DefaultQuestions: 3 preguntas, la correcta siempre es la opción 1, límite de 2 s.
 func DefaultQuestions() []modules.Question {
 	qs := make([]modules.Question, 3)
@@ -72,7 +97,7 @@ func DefaultQuestions() []modules.Question {
 	return qs
 }
 
-func Service(t testing.TB) (*game.Service, *redis.Client) {
+func Service(t testing.TB) (*game.Service, *MQ) {
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = rdb.Close() })
@@ -80,6 +105,7 @@ func Service(t testing.TB) (*game.Service, *redis.Client) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	mq := &MQ{}
 	return &game.Service{Auth: Auth{}, Questions: Questions{Qs: DefaultQuestions()}, Profiles: Profiles{},
-		Store: store.New(rdb), Registry: reg, Hub: game.NewHub(rdb)}, rdb
+		Store: store.New(rdb), Registry: reg, Hub: game.NewHub(rdb), MQ: mq}, mq
 }

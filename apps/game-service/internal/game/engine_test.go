@@ -65,7 +65,7 @@ func lobby(t *testing.T, svc *game.Service) (ana, beto *game.Client) {
 }
 
 func TestFullSandboxGame(t *testing.T) {
-	svc, _ := testkit.Service(t)
+	svc, mq := testkit.Service(t)
 	ana, beto := lobby(t, svc)
 	ctx := context.Background()
 
@@ -103,9 +103,28 @@ func TestFullSandboxGame(t *testing.T) {
 			t.Fatalf("ranking tras pregunta %d: %v", i, top)
 		}
 	}
-	final := waitFor(t, ana, "game.finished")["ranking"].([]any)
-	if len(final) != 2 || final[0].(map[string]any)["score"] != 30.0 || final[1].(map[string]any)["score"] != 0.0 {
+	finished := waitFor(t, ana, "game.finished")
+	final := finished["ranking"].([]any)
+	first, second := final[0].(map[string]any), final[1].(map[string]any)
+	// Sandbox: monedas = puntos/2 + bonus de podio (20/10/5), en [5,100]
+	if first["score"] != 30.0 || first["coins"] != 35.0 || first["accuracy"] != 1.0 ||
+		second["score"] != 0.0 || second["coins"] != 10.0 {
 		t.Fatalf("ranking final: %v", final)
+	}
+	if len(finished["podium"].([]any)) != 2 {
+		t.Fatalf("podio: %v", finished["podium"])
+	}
+
+	var msgs []testkit.Message
+	for deadline := time.Now().Add(time.Second); len(msgs) == 0 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		msgs = mq.Messages()
+	}
+	if len(msgs) != 1 || msgs[0].Exchange != "game.events" || msgs[0].RoutingKey != "game.finished" || msgs[0].ID != testkit.SessionID {
+		t.Fatalf("game.finished en RabbitMQ: %+v", msgs)
+	}
+	var ev game.GameFinished
+	if err := json.Unmarshal(msgs[0].Body, &ev); err != nil || ev.TeacherID != testkit.TeacherID || len(ev.Players) != 2 || ev.Players[0].Coins != 35 {
+		t.Fatalf("evento: %+v %v", ev, err)
 	}
 }
 

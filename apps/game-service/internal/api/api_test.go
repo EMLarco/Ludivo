@@ -91,3 +91,31 @@ func TestJoinErrors(t *testing.T) {
 		t.Errorf("lobby inexistente: %d", code)
 	}
 }
+
+func TestSelectGameAndPodium(t *testing.T) {
+	app := newApp(t)
+	sid := testkit.SessionID
+	do(t, app, "POST", "/api/game/join", "ana", `{"joinCode":"ABC234"}`)
+
+	if code, _ := do(t, app, "GET", "/api/game/sessions/"+sid+"/podium", "", ""); code != 404 {
+		t.Fatalf("podio antes de terminar: %d", code)
+	}
+	cases := []struct {
+		token, body string
+		want        int
+	}{
+		{"ana", `{"gameType":"SANDBOX"}`, 403},     // solo el docente
+		{"teacher", `{}`, 400},                     // falta gameType
+		{"teacher", `{"gameType":"NOPE"}`, 422},    // no registrado
+		{"teacher", `{"gameType":"SANDBOX"}`, 202}, // arranca
+		{"teacher", `{"gameType":"SANDBOX"}`, 409}, // ya empezó
+	}
+	for _, c := range cases {
+		if code, body := do(t, app, "POST", "/api/game/sessions/"+sid+"/select-game", c.token, c.body); code != c.want {
+			t.Errorf("select-game %s %s: %d, quiero %d (%v)", c.token, c.body, code, c.want, body)
+		}
+	}
+	if code, body := do(t, app, "GET", "/api/game/games", "", ""); code != 200 || body["games"].([]any)[0] != "SANDBOX" {
+		t.Fatalf("games: %d %v", code, body)
+	}
+}
