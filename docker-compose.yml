@@ -166,6 +166,7 @@ services:
       REDIS_URL: redis://redis:6379
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-eduquest}:${RABBITMQ_PASS:-eduquest}@rabbitmq:5672
       AUTH_GRPC_URL: auth-service:50051
+      QUESTION_GRPC_URL: question-service:50052
       PROFILE_GRPC_URL: profile-service:50055
       RESULTS_GRPC_URL: results-service:50056
       JWT_SECRET: ${JWT_SECRET}
@@ -179,6 +180,8 @@ services:
       rabbitmq:
         condition: service_healthy
       auth-service:
+        condition: service_healthy
+      question-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3003/health"]
