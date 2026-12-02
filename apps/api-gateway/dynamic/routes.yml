@@ -1,0 +1,57 @@
+http:
+  routers:
+    auth-health:
+      rule: "Path(`/api/auth/health`)"
+      priority: 100
+      entryPoints: [web]
+      middlewares: [cors, rate-limit, health-path]
+      service: auth-service
+    auth:
+      rule: "PathPrefix(`/api/auth`)"
+      priority: 10
+      entryPoints: [web]
+      middlewares: [cors, rate-limit]
+      service: auth-service
+    sessions-health:
+      rule: "Path(`/api/sessions/health`)"
+      priority: 100
+      entryPoints: [web]
+      middlewares: [cors, rate-limit, health-path]
+      service: question-service
+    sessions:
+      rule: "PathPrefix(`/api/sessions`)"
+      priority: 10
+      entryPoints: [web]
+      middlewares: [cors, rate-limit]
+      service: question-service
+    game-health:
+      rule: "Path(`/api/game/health`)"
+      priority: 100
+      entryPoints: [web]
+      middlewares: [cors, rate-limit, health-path]
+      service: game-service
+    game:
+      rule: "PathPrefix(`/api/game`)"
+      priority: 10
+      entryPoints: [web]
+      middlewares: [cors, rate-limit]
+      service: game-service
+    game-ws:
+      rule: "PathPrefix(`/game`)"   # WebSocket (Socket.io): Traefik hace el upgrade sin config extra
+      priority: 10
+      entryPoints: [web]
+      middlewares: [rate-limit]
+      service: game-service
+  services:
+    auth-service:
+      loadBalancer:
+        servers:
+          - url: "http://auth-service:3001"
+    question-service:
+      loadBalancer:
+        servers:
+          - url: "http://question-service:3002"
+    game-service:
+      loadBalancer:
+        servers:
+          - url: "http://game-service:3003"

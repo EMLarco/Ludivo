@@ -1,0 +1,37 @@
+syntax = "proto3";
+package auth.v1;
+
+message User {
+  string id = 1;
+  string email = 2;
+  string full_name = 3;
+  Role role = 4;
+}
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_TEACHER = 1;
+  ROLE_STUDENT = 2;
+  ROLE_GUEST = 3;
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+  string expected_scope = 2;
+}
+
+message ValidateTokenResponse {
+  bool valid = 1;
+  User user = 2;
+  string scope = 3;
+  string error_code = 4;
+  string error_message = 5;
+}
+
+message GetUserRequest { string user_id = 1; }
+message UserResponse { User user = 1; }
+
+service AuthService {
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  rpc GetUser(GetUserRequest) returns (UserResponse);
+}

@@ -1,0 +1,4 @@
+syntax = "proto3";
+
+// PENDIENTE: contrato sin definir. No agregar mensajes ni servicios hasta confirmarlos.
+package game.v1;

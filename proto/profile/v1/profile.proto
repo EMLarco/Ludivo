@@ -1,0 +1,32 @@
+syntax = "proto3";
+package profile.v1;
+
+message Avatar {
+  string color = 1;
+  string hat = 2;
+  string glasses = 3;
+  string accessory = 4;
+}
+
+message Profile {
+  string id = 1;
+  string display_name = 2;
+  Avatar avatar = 3;
+  int64 coins = 4;
+}
+
+message GetProfileRequest { string user_id = 1; }
+message ProfileResponse { Profile profile = 1; }
+
+message AwardCoinsRequest {
+  string profile_id = 1;
+  int64 amount = 2;
+  string origin = 3;
+  string reference_id = 4;
+}
+message AwardCoinsResponse { int64 new_balance = 1; }
+
+service ProfileService {
+  rpc GetProfile(GetProfileRequest) returns (ProfileResponse);
+  rpc AwardCoins(AwardCoinsRequest) returns (AwardCoinsResponse);
+}

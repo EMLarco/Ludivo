@@ -1,0 +1,12 @@
+{
+  "name": "ludivo",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "proto": "pnpm --filter @eduquest/shared-grpc generate",
+    "test": "pnpm -r --if-present test",
+    "build": "pnpm -r --if-present build"
+  }
+}

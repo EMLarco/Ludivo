@@ -1,0 +1,14 @@
+api:
+  dashboard: true
+  insecure: true        # dashboard en :8080 interno (publicado como 8081)
+ping: {}                # usado por el healthcheck
+log:
+  level: INFO
+accessLog: {}
+entryPoints:
+  web:
+    address: ":80"
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: true

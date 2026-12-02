@@ -1,0 +1,26 @@
+# Overrides de desarrollo: publica puertos directos de servicios e infraestructura.
+services:
+  auth-service:
+    ports:
+      - "3001:3001"
+  question-service:
+    ports:
+      - "3002:3002"
+  game-service:
+    ports:
+      - "3003:3003"
+  results-service:
+    ports:
+      - "3004:3004"
+  profile-service:
+    ports:
+      - "3005:3005"
+  postgres:
+    ports:
+      - "5432:5432"
+  redis:
+    ports:
+      - "6379:6379"
+  rabbitmq:
+    ports:
+      - "5672:5672"

@@ -1,0 +1,5 @@
+CREATE DATABASE auth_db;
+CREATE DATABASE question_db;
+CREATE DATABASE game_db;
+CREATE DATABASE profile_db;
+CREATE DATABASE results_db;
