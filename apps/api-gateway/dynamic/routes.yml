@@ -42,6 +42,18 @@ http:
       entryPoints: [web]
       middlewares: [rate-limit]
       service: game-service
+    profile-health:
+      rule: "Path(`/api/profile/health`)"
+      priority: 100
+      entryPoints: [web]
+      middlewares: [cors, rate-limit, health-path]
+      service: profile-service
+    profile:
+      rule: "PathPrefix(`/api/profile`)"
+      priority: 10
+      entryPoints: [web]
+      middlewares: [cors, rate-limit]
+      service: profile-service
   services:
     auth-service:
       loadBalancer:
@@ -55,3 +67,7 @@ http:
       loadBalancer:
         servers:
           - url: "http://game-service:3003"
+    profile-service:
+      loadBalancer:
+        servers:
+          - url: "http://profile-service:3005"
