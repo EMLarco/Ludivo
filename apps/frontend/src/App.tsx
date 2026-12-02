@@ -5,6 +5,8 @@ const CHECKS = [
   { label: 'auth', path: '/auth/health' },
   { label: 'question (sessions)', path: '/sessions/health' },
   { label: 'game', path: '/game/health' },
+  { label: 'profile', path: '/profile/health' },
+  { label: 'results', path: '/results/health' },
 ];
 
 type Status = 'loading' | 'ok' | 'down';
