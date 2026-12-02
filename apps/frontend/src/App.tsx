@@ -1,10 +1,12 @@
-import { BrowserRouter, Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { api } from './api';
-import { useAuth } from './auth';
+import { type Role, useAuth } from './auth';
 import { LoginPage, RegisterPage } from './pages/Auth';
 import JoinPage from './pages/Join';
 import PlayPage from './pages/Play';
 import StatusPage from './pages/Status';
+import { HostRoom, SessionEditor, TeacherHome } from './pages/Teacher';
 import { Button, Card } from './ui';
 
 function Header() {
@@ -32,6 +34,13 @@ function Header() {
   );
 }
 
+function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+  const user = useAuth((s) => s.user);
+  const location = useLocation();
+  if (user?.role !== role) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} />;
+  return <>{children}</>;
+}
+
 function Home() {
   return (
     <Card className="mx-auto mt-16 max-w-md space-y-4 text-center">
@@ -54,6 +63,9 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/play/:sessionId" element={<PlayPage />} />
+          <Route path="/teacher" element={<RequireRole role="TEACHER"><TeacherHome /></RequireRole>} />
+          <Route path="/teacher/sessions/:id" element={<RequireRole role="TEACHER"><SessionEditor /></RequireRole>} />
+          <Route path="/host/:sessionId" element={<RequireRole role="TEACHER"><HostRoom /></RequireRole>} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
