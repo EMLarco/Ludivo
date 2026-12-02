@@ -6,6 +6,8 @@ lint:
     - STANDARD
   except:
     - PACKAGE_VERSION_SUFFIX
+    # GetUser->UserResponse, GetProfile->ProfileResponse: renombrar = cambio de contrato (pendiente de decidir).
+    - RPC_RESPONSE_STANDARD_NAME
 breaking:
   use:
     - FILE

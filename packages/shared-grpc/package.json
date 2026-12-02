@@ -5,7 +5,7 @@
   "description": "Stubs TypeScript generados desde proto/ (buf + ts-proto). No editar src/generated a mano.",
   "main": "src/index.ts",
   "scripts": {
-    "generate": "buf generate ../../proto --template ../../proto/buf.gen.yaml"
+    "generate": "buf lint ../../proto && buf generate ../../proto --template ../../proto/buf.gen.yaml -o ../.."
   },
   "devDependencies": {
     "@bufbuild/buf": "^1.75.0",
