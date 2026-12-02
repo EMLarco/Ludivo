@@ -110,7 +110,9 @@ services:
       dockerfile: apps/auth-service/Dockerfile
     environment:
       PORT: 3001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-eduquest}:${POSTGRES_PASSWORD:-eduquest}@postgres:5432/auth_db
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-eduquest}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-eduquest}
       JWT_SECRET: ${JWT_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       GRPC_PORT: 50051

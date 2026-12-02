@@ -1,0 +1,4 @@
+# classpath:/config/application.yml se carga además de application.yml y lo sobrescribe.
+spring:
+  datasource:
+    url: jdbc:h2:mem:auth;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
