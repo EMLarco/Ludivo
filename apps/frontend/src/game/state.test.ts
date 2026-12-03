@@ -28,3 +28,42 @@ describe('reduce (lobby)', () => {
     expect(reduce(initialState, { type: 'otro', payload: {} })).toBe(initialState);
   });
 });
+
+describe('reduce (partida)', () => {
+  const q = (index: number) => ({ index, total: 2, text: '¿?', options: ['a', 'b', 'c'], timeLimitSeconds: 20, endsAt: 0 });
+  const play = (...evs: { type: string; payload: any }[]) => evs.reduce(reduce, initialState);
+
+  it('ciclo de una pregunta: nueva -> resultado -> cierre -> ranking', () => {
+    const ranking = [{ rank: 1, playerId: 'a', displayName: 'Ana', role: 'GUEST', avatar: ana.avatar, score: 10, correct: 1 }];
+    const s = play(
+      { type: 'game.started', payload: { gameType: 'SANDBOX' } },
+      { type: 'question.new', payload: q(0) },
+      { type: 'answer.count', payload: { index: 0, answered: 1 } },
+      { type: 'answer.result', payload: { correct: true, points: 10 } },
+      { type: 'question.ended', payload: { index: 0, correctIndex: 2 } },
+      { type: 'ranking.updated', payload: { ranking } },
+    );
+    expect(s).toMatchObject({ status: 'PLAYING', answered: 1, result: { correct: true, points: 10 }, correctIndex: 2, ranking });
+  });
+
+  it('una pregunta nueva limpia la respuesta y el feedback anteriores', () => {
+    const s = play(
+      { type: 'question.new', payload: q(0) },
+      { type: 'answer.result', payload: { correct: false, points: 0 } },
+      { type: 'question.ended', payload: { index: 0, correctIndex: 1 } },
+      { type: 'question.new', payload: q(1) },
+    );
+    expect(s).toMatchObject({ question: q(1), result: null, correctIndex: null, myAnswer: null, answered: 0 });
+  });
+
+  it('ignora answer.count de una pregunta anterior', () => {
+    const s = play({ type: 'question.new', payload: q(1) }, { type: 'answer.count', payload: { index: 0, answered: 5 } });
+    expect(s.answered).toBe(0);
+  });
+
+  it('game.finished guarda podio y ranking final', () => {
+    const podium = [{ rank: 1, playerId: 'a', displayName: 'Ana', role: 'GUEST', avatar: ana.avatar, score: 20, correct: 2, coins: 30 }];
+    const s = play({ type: 'question.new', payload: q(0) }, { type: 'game.finished', payload: { ranking: podium, podium } });
+    expect(s).toMatchObject({ status: 'FINISHED', question: null, podium });
+  });
+});

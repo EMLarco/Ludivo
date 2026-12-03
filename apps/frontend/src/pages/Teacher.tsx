@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { LobbyView } from '../game/Lobby';
+import { HostGameView } from '../game/Sandbox';
 import { useGameSocket } from '../game/useGameSocket';
 import { Button, Card, ErrorText, Field } from '../ui';
 
@@ -167,6 +168,17 @@ export function SessionEditor() {
 
 function HostLive({ sessionId, joinCode }: { sessionId: string; joinCode: string }) {
   const { state } = useGameSocket(sessionId);
+  const [error, setError] = useState<string | null>(null);
+
+  async function start() {
+    try {
+      await api(`/game/sessions/${sessionId}/select-game`, { method: 'POST', auth: true, body: { gameType: 'SANDBOX' } });
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  if (state.status === 'PLAYING') return <HostGameView state={state} />;
   return (
     <>
       <div className="mb-6 rounded-xl bg-indigo-50 p-4 text-center">
@@ -174,6 +186,10 @@ function HostLive({ sessionId, joinCode }: { sessionId: string; joinCode: string
         <code className="font-mono text-5xl font-extrabold tracking-widest text-indigo-700">{joinCode}</code>
       </div>
       <LobbyView state={state} subtitle="Esperando jugadores…" />
+      <div className="mt-6 flex items-center gap-3">
+        <Button onClick={start} disabled={state.players.length === 0}>Iniciar Sandbox</Button>
+        <ErrorText error={error} />
+      </div>
     </>
   );
 }
