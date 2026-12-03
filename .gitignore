@@ -16,3 +16,6 @@ __pycache__/
 bin/
 obj/
 *.egg-info/
+
+# Video de la demo (se adjunta al Release)
+docs/demo/*.webm

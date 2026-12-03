@@ -25,6 +25,14 @@ make ps
 ```
 Desde cero: `make clean && make up && make health`.
 
+## Demo del avance
+1. Docente: http://localhost:5173 → "Soy docente" → regístrate, genera una sesión, publícala y abre la sala.
+2. Jugadores: en otro navegador (o ventana de incógnito) http://localhost:5173/join con el código, como invitado o estudiante.
+3. Docente: "Iniciar Sandbox". Preguntas, ranking en vivo y podio.
+
+Mismo flujo automatizado contra el gateway (Node ≥ 22): `node scripts/e2e.mjs`.
+Las trazas que cruzan servicios están en Jaeger: servicio `game-service`, operación `/api/game/join`.
+
 ## URLs
 | | |
 |---|---|
