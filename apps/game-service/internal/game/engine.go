@@ -92,9 +92,7 @@ func (s *Service) run(ctx context.Context, meta store.Meta, mod modules.GameModu
 			return err
 		}
 		s.broadcast(ctx, meta.SessionID, "ranking.updated", map[string]any{"ranking": ranking})
-		if i < len(qs)-1 {
-			time.Sleep(s.BetweenQuestions)
-		}
+		time.Sleep(s.BetweenQuestions) // también tras la última: que se vea la respuesta antes del podio
 	}
 	return s.finish(ctx, meta, mod)
 }

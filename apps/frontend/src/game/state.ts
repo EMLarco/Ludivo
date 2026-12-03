@@ -43,6 +43,22 @@ export function reduce(s: GameState, ev: GameEvent): GameState {
     }
     case 'lobby.player.joined':
       return s.players.some((x) => x.id === p.id) ? s : { ...s, players: [...s.players, p] };
+    case 'game.started':
+      return { ...s, status: 'PLAYING', gameType: p.gameType };
+    case 'question.new':
+      return newQuestion(s, p);
+    case 'answer.count':
+      return p.index === s.question?.index ? { ...s, answered: p.answered } : s;
+    case 'answer.result':
+      return { ...s, result: { correct: p.correct, points: p.points } };
+    case 'question.ended':
+      return { ...s, correctIndex: p.correctIndex };
+    case 'ranking.updated':
+      return { ...s, ranking: p.ranking };
+    case 'game.finished':
+      return { ...s, status: 'FINISHED', question: null, ranking: p.ranking, podium: p.podium };
+    case 'error':
+      return { ...s, error: p.message };
     default:
       return s;
   }
