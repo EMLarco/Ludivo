@@ -44,6 +44,16 @@ export function useGameSocket(sessionId: string) {
     };
   }, [sessionId]);
 
+  // Quien entra o recarga con la partida terminada no recibió game.finished: pide el mismo payload por REST.
+  const needsPodium = state.status === 'FINISHED' && !state.podium;
+  useEffect(() => {
+    if (!needsPodium) return;
+    api(`/game/sessions/${sessionId}/podium`).then(
+      (payload) => dispatch({ type: 'game.finished', payload }),
+      (err) => dispatch({ type: 'error', payload: { message: err.message } }),
+    );
+  }, [needsPodium, sessionId]);
+
   const answer = useCallback((questionIndex: number, answerIndex: number) => {
     dispatch({ type: '$answer', payload: answerIndex });
     ws.current?.send(JSON.stringify({ type: 'player.answer', payload: { questionIndex, answerIndex } }));

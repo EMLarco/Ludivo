@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { LobbyView } from '../game/Lobby';
+import { PodiumView } from '../game/Podium';
 import { HostGameView } from '../game/Sandbox';
 import { useGameSocket } from '../game/useGameSocket';
 import { Button, Card, ErrorText, Field } from '../ui';
@@ -179,6 +180,7 @@ function HostLive({ sessionId, joinCode }: { sessionId: string; joinCode: string
   }
 
   if (state.status === 'PLAYING') return <HostGameView state={state} />;
+  if (state.status === 'FINISHED') return <PodiumView state={state} />;
   return (
     <>
       <div className="mb-6 rounded-xl bg-indigo-50 p-4 text-center">
