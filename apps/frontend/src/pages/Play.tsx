@@ -13,7 +13,7 @@ export default function PlayPage() {
   const { state, answer, castVote } = useGameSocket(sessionId);
 
   return (
-    <Card className="mx-auto mt-12 max-w-2xl">
+    <Card className="mx-auto mt-6 sm:mt-12 max-w-2xl">
       {state.status === 'LOBBY' && <LobbyView state={state} subtitle="El docente está eligiendo el juego…" />}
       {state.status === 'VOTING' && state.vote && <VotePanel vote={state.vote} onVote={castVote} />}
       {state.status === 'PLAYING' && <VoteResult vote={state.vote} />}

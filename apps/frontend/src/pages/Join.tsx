@@ -64,14 +64,14 @@ export default function JoinPage() {
 
   if (user?.role === 'TEACHER') {
     return (
-      <Card className="mx-auto mt-12 max-w-md text-center">
+      <Card className="mx-auto mt-6 sm:mt-12 max-w-md text-center">
         <p>Los docentes no juegan: abre tu sala desde el <Link className="text-indigo-600" to="/teacher">panel docente</Link>.</p>
       </Card>
     );
   }
 
   return (
-    <Card className="mx-auto mt-12 max-w-md space-y-5">
+    <Card className="mx-auto mt-6 sm:mt-12 max-w-md space-y-5">
       <h1 className="text-xl font-bold">Unirme a una partida</h1>
       <form onSubmit={lookup} className="flex items-end gap-2">
         <div className="flex-1">
@@ -91,7 +91,7 @@ export default function JoinPage() {
           ) : (
             <Field label="Tu nombre" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={40} />
           )}
-          <div className="flex items-center gap-6">
+          <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-6">
             <AvatarBadge avatar={avatar} name={isStudent ? user!.fullName : name || '?'} size={64} />
             <AvatarPicker value={avatar} onChange={setAvatar} catalog={catalog} owned={owned} />
           </div>

@@ -30,7 +30,7 @@ export function LoginPage() {
   }
 
   return (
-    <Card className="mx-auto mt-12 max-w-sm">
+    <Card className="mx-auto mt-6 sm:mt-12 max-w-sm">
       <h1 className="mb-4 text-xl font-bold">Iniciar sesión</h1>
       <form onSubmit={submit} className="space-y-3">
         <Field label="Email" name="email" type="email" required autoComplete="email" />
@@ -86,7 +86,7 @@ export function RegisterPage() {
   }
 
   return (
-    <Card className="mx-auto mt-12 max-w-sm">
+    <Card className="mx-auto mt-6 sm:mt-12 max-w-sm">
       <h1 className="mb-4 text-xl font-bold">Crear cuenta</h1>
       <form onSubmit={submit} className="space-y-3">
         <Field label="Nombre" name="fullName" required maxLength={120} defaultValue={params.get('name') ?? ''} />

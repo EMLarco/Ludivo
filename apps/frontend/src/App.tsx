@@ -19,13 +19,13 @@ function Header() {
     navigate('/');
   }
   return (
-    <header className="flex items-center gap-4 bg-white px-6 py-3 shadow-sm">
+    <header className="flex items-center gap-4 bg-white px-4 py-3 shadow-sm sm:px-6">
       <Link to="/" className="text-xl font-extrabold text-indigo-600">Ludivo</Link>
       <div className="ml-auto flex items-center gap-3 text-sm">
         {user ? (
           <>
             {user.role !== 'TEACHER' && <Link to="/profile" className="text-indigo-600">Mi perfil</Link>}
-            <span className="text-gray-600">{user.fullName} · {user.role.toLowerCase()}</span>
+            <span className="hidden text-gray-600 sm:inline">{user.fullName} · {user.role.toLowerCase()}</span>
             <Button variant="ghost" onClick={logout}>Salir</Button>
           </>
         ) : (
@@ -59,6 +59,7 @@ export default function App() {
     <BrowserRouter>
       <div className="min-h-screen bg-gray-50">
         <Header />
+        <main className="px-4 pb-12">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<LoginPage />} />
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/status" element={<StatusPage />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        </main>
       </div>
     </BrowserRouter>
   );

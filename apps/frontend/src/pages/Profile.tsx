@@ -38,9 +38,9 @@ export default function ProfilePage() {
 
   const unlock = (c: Cosmetic) => run(() => api<Profile>(`/profile/me/cosmetics/${encodeURIComponent(c.id)}/unlock`, { method: 'POST', auth: true }));
 
-  if (!profile || !avatar) return <Card className="mx-auto mt-12 max-w-2xl"><ErrorText error={error} />Cargando…</Card>;
+  if (!profile || !avatar) return <Card className="mx-auto mt-6 sm:mt-12 max-w-2xl"><ErrorText error={error} />Cargando…</Card>;
   return (
-    <div className="mx-auto mt-12 max-w-2xl space-y-6">
+    <div className="mx-auto mt-6 sm:mt-12 max-w-2xl space-y-6">
       {params.get('migrated') && (
         <p className="rounded-xl bg-green-50 p-4 text-center">¡Cuenta creada! Tus monedas de invitado ya están en tu perfil.</p>
       )}
@@ -73,7 +73,7 @@ export default function ProfilePage() {
               {history.map((h) => (
                 <li key={h.sessionId} className="flex items-center gap-3 py-2 text-sm">
                   <span className="flex-1 truncate">{h.topic || h.gameType}</span>
-                  <span className="text-gray-500">{new Date(h.createdAt).toLocaleDateString()}</span>
+                  <span className="hidden text-gray-500 sm:inline">{new Date(h.createdAt).toLocaleDateString()}</span>
                   <span className="w-10 text-right">#{h.rank}</span>
                   <span className="w-16 text-right font-mono">{h.score} pts</span>
                   <span className="w-14 text-right text-amber-600">+{h.coinsAwarded}</span>

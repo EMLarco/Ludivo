@@ -38,7 +38,7 @@ export function TeacherHome() {
   }
 
   return (
-    <div className="mx-auto mt-8 max-w-3xl space-y-6 px-4">
+    <div className="mx-auto mt-4 sm:mt-8 max-w-3xl space-y-6">
       <Card>
         <h1 className="mb-4 text-xl font-bold">Nueva sesión</h1>
         <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_8rem_9rem_auto] sm:items-end">
@@ -58,7 +58,7 @@ export function TeacherHome() {
         {sessions.length === 0 && <p className="text-sm text-gray-500">Aún no tienes sesiones.</p>}
         <ul className="divide-y">
           {sessions.map((s) => (
-            <li key={s.id} className="flex items-center gap-3 py-2">
+            <li key={s.id} className="flex flex-wrap items-center gap-3 py-2">
               <Link className="font-medium text-indigo-600" to={`/teacher/sessions/${s.id}`}>{s.topic}</Link>
               <span className="text-xs text-gray-500">{s.status}</span>
               {s.joinCode && <code className="ml-auto font-mono">{s.joinCode}</code>}
@@ -140,9 +140,9 @@ export function SessionEditor() {
     }
   }
 
-  if (!session) return <Card className="mx-auto mt-8 max-w-3xl"><ErrorText error={error} />Cargando…</Card>;
+  if (!session) return <Card className="mx-auto mt-4 sm:mt-8 max-w-3xl"><ErrorText error={error} />Cargando…</Card>;
   return (
-    <Card className="mx-auto mt-8 max-w-3xl space-y-4">
+    <Card className="mx-auto mt-4 sm:mt-8 max-w-3xl space-y-4">
       <div className="flex items-center gap-3">
         <h1 className="text-xl font-bold">{session.topic}</h1>
         {session.aiSource && <span className="text-xs text-gray-500">preguntas: {session.aiSource === 'openai' ? 'IA (OpenAI)' : 'plantillas (sin IA)'}</span>}
@@ -195,7 +195,7 @@ function HostLive({ sessionId, joinCode }: { sessionId: string; joinCode: string
     <>
       <div className="mb-6 rounded-xl bg-indigo-50 p-4 text-center">
         <p className="text-sm text-gray-600">Entra en <b>{window.location.host}/join</b> con el código</p>
-        <code className="font-mono text-5xl font-extrabold tracking-widest text-indigo-700">{joinCode}</code>
+        <code className="font-mono text-4xl font-extrabold tracking-widest sm:text-5xl text-indigo-700">{joinCode}</code>
       </div>
       <LobbyView state={state} subtitle="Esperando jugadores…" />
       <div className="mt-6 flex items-center gap-3">
@@ -226,7 +226,7 @@ export function HostRoom() {
   }, [sessionId]);
 
   return (
-    <Card className="mx-auto mt-8 max-w-3xl">
+    <Card className="mx-auto mt-4 sm:mt-8 max-w-3xl">
       <ErrorText error={error} />
       {joinCode && <HostLive sessionId={sessionId} joinCode={joinCode} />}
     </Card>

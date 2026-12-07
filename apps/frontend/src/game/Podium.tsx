@@ -14,7 +14,7 @@ export function PodiumView({ state }: { state: GameState }) {
   return (
     <div className="space-y-6">
       <h1 className="text-center text-2xl font-bold">¡Partida terminada!</h1>
-      <ol className="flex justify-center gap-8" aria-label="Podio">
+      <ol className="flex flex-wrap justify-center gap-4 sm:gap-8" aria-label="Podio">
         {state.podium.map((r, i) => (
           <li key={r.playerId} className="flex flex-col items-center gap-1">
             <span className="mb-2 text-4xl">{MEDALS[i]}</span>
