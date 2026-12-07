@@ -60,8 +60,9 @@ func (s *Service) StartGame(ctx context.Context, sessionID, gameType string) err
 	}
 	s.broadcast(ctx, sessionID, "game.started", map[string]any{"gameType": gameType, "name": mod.Name(), "questionCount": len(qs)})
 
-	// La partida dura más que la petición HTTP: contexto propio, enlazado a la traza que la inició.
-	runCtx, span := tracer.Start(context.Background(), "game.run", trace.WithLinks(trace.LinkFromContext(ctx)))
+	// La partida dura más que la petición HTTP: contexto sin cancelación, pero hijo de la misma traza para
+	// ver en Jaeger todo el flujo (auth Java -> game Go -> RabbitMQ -> profile Node + results C#).
+	runCtx, span := tracer.Start(trace.ContextWithSpanContext(context.Background(), trace.SpanContextFromContext(ctx)), "game.run")
 	go func() {
 		defer span.End()
 		if err := s.run(runCtx, meta, mod, qs); err != nil {

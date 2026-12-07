@@ -2,53 +2,7 @@
 // Docente crea sesión -> IA/fallback -> publica -> 2 invitados se unen -> lobby en vivo por WS
 // -> Sandbox (AnaPro y Carla aciertan, Betty falla; empate -> gana quien llegó antes) -> podio -> game.finished en RabbitMQ.
 // Uso: node scripts/e2e.mjs   (Node >= 22: fetch y WebSocket nativos)
-const GATEWAY = process.env.GATEWAY ?? 'http://localhost:8080';
-const API = `${GATEWAY}/api`;
-const WS = GATEWAY.replace(/^http/, 'ws');
-const RABBIT = process.env.RABBIT ?? 'http://localhost:15672';
-
-const assert = (cond, msg) => { if (!cond) { console.error(`✗ ${msg}`); process.exit(1); } console.log(`✓ ${msg}`); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function call(method, path, body, token) {
-  const res = await fetch(API + path, {
-    method,
-    headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
-    body: body && JSON.stringify(body),
-  });
-  const text = await res.text();
-  return { status: res.status, body: text ? JSON.parse(text) : null };
-}
-
-// Conexión WS que acumula eventos y permite esperar uno concreto.
-function connect(sessionId, token) {
-  const ws = new WebSocket(`${WS}/game/ws?sessionId=${sessionId}&token=${token}`);
-  const events = [];
-  const waiters = [];
-  ws.onmessage = (m) => {
-    const ev = JSON.parse(m.data);
-    const i = waiters.findIndex((w) => w.type === ev.type);
-    if (i >= 0) waiters.splice(i, 1)[0].resolve(ev.payload);
-    else events.push(ev);
-  };
-  const next = (type, ms = 30000) => {
-    const i = events.findIndex((e) => e.type === type);
-    if (i >= 0) return Promise.resolve(events.splice(i, 1)[0].payload);
-    return new Promise((resolve, reject) => {
-      waiters.push({ type, resolve });
-      setTimeout(() => reject(new Error(`timeout esperando ${type}`)), ms);
-    });
-  };
-  const opened = new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-  return { ws, next, opened, send: (type, payload) => ws.send(JSON.stringify({ type, payload })) };
-}
-
-async function queueDepth(name) {
-  const res = await fetch(`${RABBIT}/api/queues/%2F/${name}`, {
-    headers: { Authorization: 'Basic ' + Buffer.from('eduquest:eduquest').toString('base64') },
-  });
-  return (await res.json()).messages ?? 0;
-}
+import { assert, call, connect, queueDepth, sleep } from './lib.mjs';
 
 // 1. Docente
 const email = `profe+${Date.now()}@ludivo.dev`;
@@ -114,9 +68,10 @@ const podium = finished.podium.map((p) => `${p.rank}. ${p.displayName} ${p.score
 assert(finished.podium.length === 3 && finished.podium[2].displayName === 'Betty', `podio: ${podium.join(' | ')}`);
 const rest = await call('GET', `/game/sessions/${session.id}/podium`);
 assert(rest.status === 200 && rest.body.podium.length === 3, 'podio disponible por REST');
-let depth = 0;
-for (let i = 0; i < 20 && depth === 0; i++) { depth = await queueDepth('game.finished.results'); await sleep(200); }
-assert(depth > 0, `game.finished publicado en RabbitMQ (cola game.finished.results: ${depth} mensajes)`);
-
+// game.finished -> RabbitMQ -> results-service lo consume (por eso la cola queda en 0) y guarda el reporte.
+let report;
+for (let i = 0; i < 40 && report?.status !== 200; i++) { report = await call('GET', `/results/reports/${session.id}`, null, teacher); await sleep(250); }
+assert(report.status === 200 && report.body.players.length === 3, 'game.finished publicado en RabbitMQ y guardado por results-service');
+assert(await queueDepth('game.finished.results.dlq') === 0, 'sin mensajes en la DLQ');
 for (const c of [host, carla, ...Object.values(guests)]) c.ws.close();
 console.log(`\nOK — traza en Jaeger: http://localhost:16686/search?service=game-service`);
