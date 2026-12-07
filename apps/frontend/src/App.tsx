@@ -5,6 +5,7 @@ import { type Role, useAuth } from './auth';
 import { LoginPage, RegisterPage } from './pages/Auth';
 import JoinPage from './pages/Join';
 import PlayPage from './pages/Play';
+import ProfilePage from './pages/Profile';
 import StatusPage from './pages/Status';
 import { HostRoom, SessionEditor, TeacherHome } from './pages/Teacher';
 import { Button, Card } from './ui';
@@ -23,6 +24,7 @@ function Header() {
       <div className="ml-auto flex items-center gap-3 text-sm">
         {user ? (
           <>
+            {user.role !== 'TEACHER' && <Link to="/profile" className="text-indigo-600">Mi perfil</Link>}
             <span className="text-gray-600">{user.fullName} · {user.role.toLowerCase()}</span>
             <Button variant="ghost" onClick={logout}>Salir</Button>
           </>
@@ -34,10 +36,10 @@ function Header() {
   );
 }
 
-function RequireRole({ role, children }: { role: Role; children: ReactNode }) {
+function RequireRole({ role, children }: { role: Role | Role[]; children: ReactNode }) {
   const user = useAuth((s) => s.user);
   const location = useLocation();
-  if (user?.role !== role) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} />;
+  if (!user || ![role].flat().includes(user.role)) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} />;
   return <>{children}</>;
 }
 
@@ -63,6 +65,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/join" element={<JoinPage />} />
           <Route path="/play/:sessionId" element={<PlayPage />} />
+          <Route path="/profile" element={<RequireRole role={['STUDENT', 'GUEST']}><ProfilePage /></RequireRole>} />
           <Route path="/teacher" element={<RequireRole role="TEACHER"><TeacherHome /></RequireRole>} />
           <Route path="/teacher/sessions/:id" element={<RequireRole role="TEACHER"><SessionEditor /></RequireRole>} />
           <Route path="/host/:sessionId" element={<RequireRole role="TEACHER"><HostRoom /></RequireRole>} />

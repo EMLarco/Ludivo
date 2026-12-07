@@ -1,7 +1,8 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { type GuestResponse, useAuth } from '../auth';
+import { getProfile, saveAvatar, useCatalog } from '../profile';
 import { type Avatar, AvatarBadge, AvatarPicker, AVATAR_COLORS, Button, Card, ErrorText, Field } from '../ui';
 
 type Preview = { sessionId: string; topic: string; questionCount: number; status: string; playerCount: number };
@@ -15,10 +16,18 @@ export default function JoinPage() {
   const [code, setCode] = useState(normalizeCode(params.get('code') ?? ''));
   const [preview, setPreview] = useState<Preview | null>(null);
   const [name, setName] = useState(user?.role === 'GUEST' ? user.fullName : '');
-  const [avatar, setAvatar] = useState<Avatar>({ color: AVATAR_COLORS[1], hat: 'crown' });
+  const [avatar, setAvatar] = useState<Avatar>({ color: AVATAR_COLORS[1], hat: 'cap' });
+  const [owned, setOwned] = useState<string[]>([]);
+  const catalog = useCatalog();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const isStudent = user?.role === 'STUDENT';
+
+  // El estudiante (o invitado que vuelve) parte de su avatar guardado en profile-service.
+  useEffect(() => {
+    if (!user || user.role === 'TEACHER') return;
+    getProfile().then((p) => { setAvatar(p.avatar); setOwned(p.owned); }, () => {});
+  }, [user]);
 
   async function lookup(e: FormEvent) {
     e.preventDefault();
@@ -40,6 +49,10 @@ export default function JoinPage() {
       if (!isStudent && (user?.role !== 'GUEST' || user.fullName !== name.trim())) {
         setGuest(await api<GuestResponse>('/auth/guest', { method: 'POST', body: { displayName: name.trim() } }));
       }
+      // profile-service valida el avatar (invitado: solo STARTER) y game-service lo lee de ahí.
+      await saveAvatar(avatar).catch((err) => {
+        if ((err as { status?: number }).status === 403) throw err;
+      });
       const res = await api<{ sessionId: string }>('/game/join', { method: 'POST', auth: true, body: { joinCode: code, avatar } });
       navigate(`/play/${res.sessionId}`);
     } catch (err) {
@@ -80,7 +93,7 @@ export default function JoinPage() {
           )}
           <div className="flex items-center gap-6">
             <AvatarBadge avatar={avatar} name={isStudent ? user!.fullName : name || '?'} size={64} />
-            <AvatarPicker value={avatar} onChange={setAvatar} />
+            <AvatarPicker value={avatar} onChange={setAvatar} catalog={catalog} owned={owned} />
           </div>
           <Button className="w-full" disabled={busy || (!isStudent && name.trim().length < 2)}>Entrar a la sala</Button>
           {!user && (

@@ -1,9 +1,16 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
 
 export type Avatar = { color: string; hat: string; glasses?: string; accessory?: string };
+export type Slot = 'color' | 'hat' | 'glasses' | 'accessory';
+export type Cosmetic = { id: string; slot: Slot; value: string; tier: 'STARTER' | 'PREMIUM'; price: number };
 
 export const AVATAR_COLORS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#ef4444'];
-export const HATS: Record<string, string> = { '': '', crown: '👑', cap: '🧢', tophat: '🎩', party: '🥳', grad: '🎓' };
+// Cómo se dibuja cada valor del catálogo de profile-service (quién puede usarlo lo decide el backend).
+export const EMOJI: Record<string, string> = {
+  'hat:crown': '👑', 'hat:cap': '🧢', 'hat:tophat': '🎩', 'hat:party': '🥳', 'hat:grad': '🎓',
+  'glasses:classic': '👓', 'glasses:sun': '🕶️', 'accessory:bow': '🎀', 'accessory:star': '⭐',
+};
+const SLOT_LABEL: Record<Slot, string> = { color: 'Color', hat: 'Sombrero', glasses: 'Gafas', accessory: 'Accesorio' };
 
 export function Button({ className = '', variant = 'primary', ...props }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' }) {
@@ -31,40 +38,63 @@ export function ErrorText({ error }: { error: string | null }) {
 }
 
 export function AvatarBadge({ avatar, name, size = 48 }: { avatar?: Avatar; name: string; size?: number }) {
+  const hat = avatar?.hat && EMOJI[`hat:${avatar.hat}`];
+  const glasses = avatar?.glasses && EMOJI[`glasses:${avatar.glasses}`];
+  const accessory = avatar?.accessory && EMOJI[`accessory:${avatar.accessory}`];
   return (
     <div className="flex flex-col items-center gap-1">
       <div className="relative flex items-center justify-center rounded-full font-bold text-white"
         style={{ width: size, height: size, background: avatar?.color || AVATAR_COLORS[0], fontSize: size / 2.4 }}>
-        {name.slice(0, 1).toUpperCase()}
-        {avatar?.hat && HATS[avatar.hat] && (
-          <span className="absolute -top-3" style={{ fontSize: size / 2.2 }} aria-hidden>{HATS[avatar.hat]}</span>
-        )}
+        {glasses ? <span aria-hidden>{glasses}</span> : name.slice(0, 1).toUpperCase()}
+        {hat && <span className="absolute -top-3" style={{ fontSize: size / 2.2 }} aria-hidden>{hat}</span>}
+        {accessory && <span className="absolute -bottom-1 -right-1" style={{ fontSize: size / 3 }} aria-hidden>{accessory}</span>}
       </div>
       <span className="max-w-[6rem] truncate text-sm text-gray-700">{name}</span>
     </div>
   );
 }
 
-export function AvatarPicker({ value, onChange }: { value: Avatar; onChange: (a: Avatar) => void }) {
+/**
+ * Editor de avatar desde el catálogo. STARTER siempre; PREMIUM solo si está en `owned`.
+ * Con `onUnlock` los PREMIUM bloqueados se pueden comprar (estudiantes).
+ */
+export function AvatarPicker({ value, onChange, catalog, owned = [], onUnlock }: {
+  value: Avatar; onChange: (a: Avatar) => void; catalog: Cosmetic[]; owned?: string[]; onUnlock?: (c: Cosmetic) => void;
+}) {
   return (
     <div className="space-y-2">
-      <div className="flex gap-2" role="radiogroup" aria-label="Color">
-        {AVATAR_COLORS.map((c) => (
-          <button key={c} type="button" role="radio" aria-checked={value.color === c} aria-label={c}
-            onClick={() => onChange({ ...value, color: c })}
-            className={`h-8 w-8 rounded-full ${value.color === c ? 'ring-4 ring-offset-2 ring-gray-400' : ''}`}
-            style={{ background: c }} />
-        ))}
-      </div>
-      <div className="flex gap-2" role="radiogroup" aria-label="Sombrero">
-        {Object.entries(HATS).map(([k, emoji]) => (
-          <button key={k} type="button" role="radio" aria-checked={value.hat === k} aria-label={k || 'sin sombrero'}
-            onClick={() => onChange({ ...value, hat: k })}
-            className={`h-9 w-9 rounded-lg border text-xl ${value.hat === k ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200'}`}>
-            {emoji || '∅'}
+      {(Object.keys(SLOT_LABEL) as Slot[]).map((slot) => {
+        const items = catalog.filter((c) => c.slot === slot);
+        if (items.length === 0) return null;
+        const current = value[slot] ?? '';
+        const button = (key: string, label: string, selected: boolean, onClick: () => void, opts: { disabled?: boolean; title?: string; color?: string } = {}) => (
+          <button key={key} type="button" role="radio" aria-checked={selected} aria-label={label} title={opts.title ?? label}
+            disabled={opts.disabled} onClick={onClick}
+            className={`relative h-9 w-9 rounded-lg border text-xl disabled:opacity-40 ${selected ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-gray-200'}`}
+            style={opts.color ? { background: opts.color } : undefined}>
+            {opts.color ? '' : EMOJI[key] ?? '∅'}
           </button>
-        ))}
-      </div>
+        );
+        return (
+          <div key={slot} className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={SLOT_LABEL[slot]}>
+            {slot !== 'color' && button(`${slot}:`, `sin ${SLOT_LABEL[slot].toLowerCase()}`, current === '', () => onChange({ ...value, [slot]: '' }))}
+            {items.map((c) => {
+              const locked = c.tier === 'PREMIUM' && !owned.includes(c.id);
+              const color = slot === 'color' ? c.value : undefined;
+              if (locked && onUnlock) {
+                return (
+                  <button key={c.id} type="button" onClick={() => onUnlock(c)} title={`Desbloquear por ${c.price} monedas`}
+                    className="flex h-9 items-center gap-1 rounded-lg border border-dashed border-amber-400 px-2 text-sm">
+                    {color ? <span className="h-4 w-4 rounded-full" style={{ background: color }} /> : EMOJI[c.id]}🔒{c.price}
+                  </button>
+                );
+              }
+              return button(c.id, c.value, current === c.value, () => onChange({ ...value, [slot]: c.value }),
+                { disabled: locked, title: locked ? `Premium (${c.price} monedas) — solo con cuenta` : c.value, color });
+            })}
+          </div>
+        );
+      })}
     </div>
   );
 }

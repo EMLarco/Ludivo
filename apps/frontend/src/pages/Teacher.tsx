@@ -5,6 +5,7 @@ import { LobbyView } from '../game/Lobby';
 import { PodiumView } from '../game/Podium';
 import { HostGameView } from '../game/Sandbox';
 import { useGameSocket } from '../game/useGameSocket';
+import { VotePanel, VoteResult } from '../game/Vote';
 import { Button, Card, ErrorText, Field } from '../ui';
 
 type Question = { id: string; position: number; text: string; options: string[]; correctIndex: number; status: string };
@@ -171,15 +172,24 @@ function HostLive({ sessionId, joinCode }: { sessionId: string; joinCode: string
   const { state } = useGameSocket(sessionId);
   const [error, setError] = useState<string | null>(null);
 
-  async function start() {
+  async function call(path: string, body: unknown) {
+    setError(null);
     try {
-      await api(`/game/sessions/${sessionId}/select-game`, { method: 'POST', auth: true, body: { gameType: 'SANDBOX' } });
+      await api(`/game/sessions/${sessionId}/${path}`, { method: 'POST', auth: true, body });
     } catch (err) {
       setError((err as Error).message);
     }
   }
 
-  if (state.status === 'PLAYING') return <HostGameView state={state} />;
+  if (state.status === 'VOTING' && state.vote) {
+    return (
+      <>
+        <VotePanel vote={state.vote} onFinish={(override) => call('finish-vote', { override })} />
+        <ErrorText error={error} />
+      </>
+    );
+  }
+  if (state.status === 'PLAYING') return <><VoteResult vote={state.vote} /><HostGameView state={state} /></>;
   if (state.status === 'FINISHED') return <PodiumView state={state} />;
   return (
     <>
@@ -189,7 +199,8 @@ function HostLive({ sessionId, joinCode }: { sessionId: string; joinCode: string
       </div>
       <LobbyView state={state} subtitle="Esperando jugadores…" />
       <div className="mt-6 flex items-center gap-3">
-        <Button onClick={start} disabled={state.players.length === 0}>Iniciar Sandbox</Button>
+        <Button onClick={() => call('select-game', { gameType: 'SANDBOX' })} disabled={state.players.length === 0}>Iniciar Sandbox</Button>
+        <Button variant="ghost" onClick={() => call('start-vote', {})} disabled={state.players.length === 0}>Que voten el juego</Button>
         <ErrorText error={error} />
       </div>
     </>

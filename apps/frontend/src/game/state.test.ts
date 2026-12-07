@@ -67,3 +67,24 @@ describe('reduce (partida)', () => {
     expect(s).toMatchObject({ status: 'FINISHED', question: null, podium });
   });
 });
+
+describe('reduce (votación)', () => {
+  const started = reduce(initialState, { type: 'vote.started', payload: { options: ['QUIZ', 'SANDBOX'], endsAt: 9, tally: {} } });
+
+  it('vote.started abre la votación y vote.tally la actualiza en vivo', () => {
+    expect(started).toMatchObject({ status: 'VOTING', vote: { options: ['QUIZ', 'SANDBOX'], myVote: null, winner: null } });
+    const s = reduce(started, { type: 'vote.tally', payload: { tally: { QUIZ: 2 } } });
+    expect(s.vote!.tally).toEqual({ QUIZ: 2 });
+  });
+
+  it('vote.finished muestra el ganador y si el docente lo impuso', () => {
+    const s = reduce(started, { type: 'vote.finished', payload: { mode: 'VOTE', tally: { QUIZ: 2 }, winner: 'SANDBOX', overridden: true } });
+    expect(s.vote).toMatchObject({ winner: 'SANDBOX', overridden: true, tally: { QUIZ: 2 } });
+  });
+
+  it('un snapshot en VOTING restaura opciones y tally', () => {
+    const s = reduce(initialState, { type: 'lobby.state', payload: { status: 'VOTING', topic: 'x', players: [],
+      vote: { options: ['SANDBOX'], endsAt: 5, tally: { SANDBOX: 1 } } } });
+    expect(s).toMatchObject({ status: 'VOTING', vote: { options: ['SANDBOX'], tally: { SANDBOX: 1 } } });
+  });
+});

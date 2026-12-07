@@ -3,11 +3,13 @@ import { api, WS_URL } from '../api';
 import { useAuth } from '../auth';
 import { type GameEvent, type GameState, initialState, reduce } from './state';
 
-type Action = GameEvent | { type: '$connected'; payload: boolean } | { type: '$answer'; payload: number };
+type Action = GameEvent | { type: '$connected'; payload: boolean } | { type: '$answer'; payload: number }
+  | { type: '$vote'; payload: string };
 
 function reducer(s: GameState, a: Action): GameState {
   if (a.type === '$connected') return { ...s, connected: a.payload };
   if (a.type === '$answer') return { ...s, myAnswer: a.payload };
+  if (a.type === '$vote') return s.vote ? { ...s, vote: { ...s.vote, myVote: a.payload } } : s;
   return reduce(s, a);
 }
 
@@ -59,5 +61,10 @@ export function useGameSocket(sessionId: string) {
     ws.current?.send(JSON.stringify({ type: 'player.answer', payload: { questionIndex, answerIndex } }));
   }, []);
 
-  return { state, answer };
+  const castVote = useCallback((gameType: string) => {
+    dispatch({ type: '$vote', payload: gameType });
+    ws.current?.send(JSON.stringify({ type: 'player.vote', payload: { gameType } }));
+  }, []);
+
+  return { state, answer, castVote };
 }
