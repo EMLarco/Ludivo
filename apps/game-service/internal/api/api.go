@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"strings"
+	"time"
 
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/clients"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/game"
@@ -64,6 +65,37 @@ func Register(app *fiber.App, svc *game.Service) {
 		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"gameType": body.GameType, "status": store.StatusPlaying})
 	})
 
+	g.Post("/sessions/:id/start-vote", func(c *fiber.Ctx) error {
+		var body struct {
+			DurationSeconds int `json:"durationSeconds"`
+		}
+		_ = c.BodyParser(&body) // cuerpo opcional
+		token, err := bearer(c)
+		if err != nil {
+			return err
+		}
+		d := time.Duration(body.DurationSeconds) * time.Second
+		if err := svc.StartVote(c.UserContext(), token, c.Params("id"), d); err != nil {
+			return fail(c, err)
+		}
+		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"status": store.StatusVoting})
+	})
+
+	g.Post("/sessions/:id/finish-vote", func(c *fiber.Ctx) error {
+		var body struct {
+			Override string `json:"override"`
+		}
+		_ = c.BodyParser(&body)
+		token, err := bearer(c)
+		if err != nil {
+			return err
+		}
+		if err := svc.FinishVote(c.UserContext(), token, c.Params("id"), body.Override); err != nil {
+			return fail(c, err)
+		}
+		return c.Status(fiber.StatusAccepted).JSON(fiber.Map{"status": store.StatusPlaying})
+	})
+
 	g.Get("/sessions/:id/podium", func(c *fiber.Ctx) error {
 		podium, err := svc.Podium(c.UserContext(), c.Params("id"))
 		if err != nil {
@@ -99,9 +131,9 @@ func fail(c *fiber.Ctx, err error) error {
 		code = fiber.StatusForbidden
 	case errors.Is(err, clients.ErrNotFound), errors.Is(err, store.ErrNoRoom), errors.Is(err, store.ErrNoPodium):
 		code = fiber.StatusNotFound
-	case errors.Is(err, game.ErrUnknownGame), errors.Is(err, game.ErrNoQuestions):
+	case errors.Is(err, game.ErrUnknownGame), errors.Is(err, game.ErrNoQuestions), errors.Is(err, game.ErrBadVote):
 		code = fiber.StatusUnprocessableEntity
-	case errors.Is(err, game.ErrStarted):
+	case errors.Is(err, game.ErrStarted), errors.Is(err, game.ErrNotVoting):
 		code = fiber.StatusConflict
 	case errors.Is(err, clients.ErrUnavailable):
 		code = fiber.StatusServiceUnavailable

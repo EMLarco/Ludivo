@@ -35,7 +35,7 @@ func (s *Service) StartGame(ctx context.Context, sessionID, gameType string) err
 	if err != nil {
 		return err
 	}
-	if meta.Status != store.StatusLobby {
+	if meta.Status != store.StatusLobby && meta.Status != store.StatusVoting {
 		return ErrStarted
 	}
 	qs, err := s.Questions.Questions(ctx, sessionID)
@@ -52,6 +52,9 @@ func (s *Service) StartGame(ctx context.Context, sessionID, gameType string) err
 		return err
 	}
 	meta.Status, meta.GameType, meta.QuestionCount = store.StatusPlaying, gameType, len(qs)
+	if meta.Selection == nil {
+		meta.Selection = &store.Selection{Mode: "TEACHER_CHOICE", Winner: gameType}
+	}
 	if err := s.Store.SaveMeta(ctx, meta); err != nil {
 		return err
 	}
@@ -121,14 +124,15 @@ type FinalResult struct {
 
 // GameFinished es el evento game.finished (exchange game.events). Lo consumen results- y profile-service.
 type GameFinished struct {
-	EventID       string        `json:"eventId"` // = sessionId: una partida termina una vez -> consumidores idempotentes
-	SessionID     string        `json:"sessionId"`
-	TeacherID     string        `json:"teacherId"`
-	GameType      string        `json:"gameType"`
-	Topic         string        `json:"topic"`
-	QuestionCount int           `json:"questionCount"`
-	FinishedAt    time.Time     `json:"finishedAt"`
-	Players       []FinalResult `json:"players"`
+	EventID       string           `json:"eventId"` // = sessionId: una partida termina una vez -> consumidores idempotentes
+	SessionID     string           `json:"sessionId"`
+	TeacherID     string           `json:"teacherId"`
+	GameType      string           `json:"gameType"`
+	Topic         string           `json:"topic"`
+	QuestionCount int              `json:"questionCount"`
+	FinishedAt    time.Time        `json:"finishedAt"`
+	Selection     *store.Selection `json:"selection"`
+	Players       []FinalResult    `json:"players"`
 }
 
 // finish: ranking final -> monedas (GameModule, acotadas a [5,100]) -> podio -> WS + RabbitMQ.
@@ -155,7 +159,7 @@ func (s *Service) finish(ctx context.Context, meta store.Meta, mod modules.GameM
 
 	ev := GameFinished{EventID: meta.SessionID, SessionID: meta.SessionID, TeacherID: meta.TeacherID,
 		GameType: meta.GameType, Topic: meta.Topic, QuestionCount: meta.QuestionCount,
-		FinishedAt: s.now().UTC(), Players: results}
+		FinishedAt: s.now().UTC(), Selection: meta.Selection, Players: results}
 	return s.publishFinished(ctx, ev)
 }
 
@@ -256,6 +260,21 @@ func (s *Service) HandleMessage(ctx context.Context, c *Client, raw []byte) {
 			return
 		}
 		s.Hub.Send(c, Event{Type: "answer.result", Payload: res})
+	case "player.vote":
+		if c.Role == "TEACHER" {
+			s.Hub.Send(c, errorEvent(ErrForbidden.Error()))
+			return
+		}
+		var v struct {
+			GameType string `json:"gameType"`
+		}
+		if err := json.Unmarshal(msg.Payload, &v); err != nil {
+			s.Hub.Send(c, errorEvent("payload inválido"))
+			return
+		}
+		if _, err := s.Vote(ctx, c.SessionID, c.PlayerID, v.GameType); err != nil {
+			s.Hub.Send(c, errorEvent(err.Error()))
+		}
 	default:
 		s.Hub.Send(c, errorEvent("mensaje no soportado: "+msg.Type))
 	}

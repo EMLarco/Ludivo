@@ -89,10 +89,10 @@ func (s *Service) Join(ctx context.Context, token, joinCode string, avatar *clie
 	if avatar != nil {
 		p.Avatar = *avatar
 	}
-	if id.Role == "STUDENT" {
-		if a, err := s.Profiles.Avatar(ctx, id.ID); err == nil {
-			p.Avatar = a
-		} // si profile-service no responde, se queda el avatar elegido/por defecto
+	// profile-service es la fuente de verdad del avatar (y de qué cosméticos puede usar cada rol);
+	// si no responde o el jugador aún no tiene perfil, se queda el avatar elegido/por defecto.
+	if a, err := s.Profiles.Avatar(ctx, id.ID); err == nil {
+		p.Avatar = a
 	}
 	p, created, err := s.Store.AddPlayer(ctx, meta.SessionID, p)
 	if err != nil {
@@ -143,6 +143,10 @@ func (s *Service) Snapshot(ctx context.Context, sessionID string) (Event, error)
 			payload["ranking"] = ranking
 		}
 	}
+	if meta.Status == store.StatusVoting {
+		tally, _ := s.Store.Tally(ctx, sessionID)
+		payload["vote"] = map[string]any{"options": meta.VoteOptions, "endsAt": meta.VoteEndsAt, "tally": tally}
+	}
 	if meta.Status == store.StatusPlaying && meta.QuestionEndsAt > 0 { // reconexión a mitad de pregunta
 		if qs, err := s.Store.Questions(ctx, sessionID); err == nil {
 			q := qs[meta.CurrentIndex]
@@ -164,16 +168,8 @@ func (s *Service) Lobby(ctx context.Context, sessionID string) (store.Meta, []st
 
 // SelectGame: el docente de la sala elige el juego (modo TEACHER_CHOICE) y la partida empieza.
 func (s *Service) SelectGame(ctx context.Context, token, sessionID, gameType string) error {
-	id, err := s.Auth.Validate(ctx, token)
-	if err != nil {
+	if _, err := s.teacherRoom(ctx, token, sessionID); err != nil {
 		return err
-	}
-	meta, err := s.Store.Meta(ctx, sessionID)
-	if err != nil {
-		return err
-	}
-	if id.Role != "TEACHER" || id.Scope != "access" || id.ID != meta.TeacherID {
-		return ErrForbidden
 	}
 	return s.StartGame(ctx, sessionID, gameType)
 }

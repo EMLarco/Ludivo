@@ -123,7 +123,8 @@ func TestFullSandboxGame(t *testing.T) {
 		t.Fatalf("game.finished en RabbitMQ: %+v", msgs)
 	}
 	var ev game.GameFinished
-	if err := json.Unmarshal(msgs[0].Body, &ev); err != nil || ev.TeacherID != testkit.TeacherID || len(ev.Players) != 2 || ev.Players[0].Coins != 35 {
+	if err := json.Unmarshal(msgs[0].Body, &ev); err != nil || ev.TeacherID != testkit.TeacherID || len(ev.Players) != 2 || ev.Players[0].Coins != 35 ||
+		ev.Selection == nil || ev.Selection.Mode != "TEACHER_CHOICE" {
 		t.Fatalf("evento: %+v %v", ev, err)
 	}
 }

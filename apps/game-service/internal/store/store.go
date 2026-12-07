@@ -19,6 +19,7 @@ var ErrNoRoom = errors.New("sala no existe")
 
 const (
 	StatusLobby    = "LOBBY"
+	StatusVoting   = "VOTING"
 	StatusPlaying  = "PLAYING"
 	StatusFinished = "FINISHED"
 
@@ -26,15 +27,26 @@ const (
 )
 
 type Meta struct {
-	SessionID      string `json:"sessionId"`
-	JoinCode       string `json:"joinCode"`
-	TeacherID      string `json:"teacherId"`
-	Topic          string `json:"topic"`
-	QuestionCount  int    `json:"questionCount"`
-	Status         string `json:"status"`
-	GameType       string `json:"gameType,omitempty"`
-	CurrentIndex   int    `json:"currentIndex"`
-	QuestionEndsAt int64  `json:"questionEndsAt,omitempty"` // unix ms
+	SessionID      string     `json:"sessionId"`
+	JoinCode       string     `json:"joinCode"`
+	TeacherID      string     `json:"teacherId"`
+	Topic          string     `json:"topic"`
+	QuestionCount  int        `json:"questionCount"`
+	Status         string     `json:"status"`
+	GameType       string     `json:"gameType,omitempty"`
+	CurrentIndex   int        `json:"currentIndex"`
+	QuestionEndsAt int64      `json:"questionEndsAt,omitempty"` // unix ms
+	VoteOptions    []string   `json:"voteOptions,omitempty"`
+	VoteEndsAt     int64      `json:"voteEndsAt,omitempty"` // unix ms
+	Selection      *Selection `json:"selection,omitempty"`
+}
+
+// Selection resume cómo se eligió el juego; viaja en game.finished hasta results-service.
+type Selection struct {
+	Mode       string         `json:"mode"` // TEACHER_CHOICE | VOTE
+	Tally      map[string]int `json:"tally,omitempty"`
+	Winner     string         `json:"winner"`
+	Overridden bool           `json:"overridden"` // el docente impuso otro juego
 }
 
 type Player struct {
@@ -240,4 +252,30 @@ func (s *Store) Podium(ctx context.Context, sessionID string) (json.RawMessage, 
 		return nil, ErrNoPodium
 	}
 	return b, err
+}
+
+// SetVote guarda el voto del jugador; votar de nuevo reemplaza el anterior (upsert).
+func (s *Store) SetVote(ctx context.Context, sessionID, playerID, gameType string) error {
+	k := key(sessionID, "votes")
+	if err := s.rdb.HSet(ctx, k, playerID, gameType).Err(); err != nil {
+		return err
+	}
+	return s.rdb.Expire(ctx, k, ttl).Err()
+}
+
+func (s *Store) Tally(ctx context.Context, sessionID string) (map[string]int, error) {
+	votes, err := s.rdb.HGetAll(ctx, key(sessionID, "votes")).Result()
+	if err != nil {
+		return nil, err
+	}
+	tally := map[string]int{}
+	for _, g := range votes {
+		tally[g]++
+	}
+	return tally, nil
+}
+
+// TryCloseVote: el temporizador y el docente pueden cerrar a la vez; solo uno gana.
+func (s *Store) TryCloseVote(ctx context.Context, sessionID string) (bool, error) {
+	return s.rdb.SetNX(ctx, key(sessionID, "vote-closed"), 1, ttl).Result()
 }
