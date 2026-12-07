@@ -6,6 +6,7 @@ import { PodiumView } from '../game/Podium';
 import { HostGameView } from '../game/Sandbox';
 import { useGameSocket } from '../game/useGameSocket';
 import { VotePanel, VoteResult } from '../game/Vote';
+import { PlayedGames } from './Reports';
 import { Button, Card, ErrorText, Field } from '../ui';
 
 type Question = { id: string; position: number; text: string; options: string[]; correctIndex: number; status: string };
@@ -66,6 +67,7 @@ export function TeacherHome() {
           ))}
         </ul>
       </Card>
+      <PlayedGames />
     </div>
   );
 }

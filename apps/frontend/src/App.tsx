@@ -6,6 +6,7 @@ import { LoginPage, RegisterPage } from './pages/Auth';
 import JoinPage from './pages/Join';
 import PlayPage from './pages/Play';
 import ProfilePage from './pages/Profile';
+import { ReportPage } from './pages/Reports';
 import StatusPage from './pages/Status';
 import { HostRoom, SessionEditor, TeacherHome } from './pages/Teacher';
 import { Button, Card } from './ui';
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/profile" element={<RequireRole role={['STUDENT', 'GUEST']}><ProfilePage /></RequireRole>} />
           <Route path="/teacher" element={<RequireRole role="TEACHER"><TeacherHome /></RequireRole>} />
           <Route path="/teacher/sessions/:id" element={<RequireRole role="TEACHER"><SessionEditor /></RequireRole>} />
+          <Route path="/teacher/reports/:sessionId" element={<RequireRole role="TEACHER"><ReportPage /></RequireRole>} />
           <Route path="/host/:sessionId" element={<RequireRole role="TEACHER"><HostRoom /></RequireRole>} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="*" element={<Navigate to="/" />} />

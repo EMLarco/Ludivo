@@ -98,3 +98,12 @@ export function AvatarPicker({ value, onChange, catalog, owned = [], onUnlock }:
     </div>
   );
 }
+
+export function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-xl bg-gray-50 p-3 text-center">
+      <p className="text-2xl font-extrabold text-indigo-600">{value}</p>
+      <p className="text-xs text-gray-500">{label}</p>
+    </div>
+  );
+}
