@@ -19,3 +19,8 @@ obj/
 
 # Video de la demo (se adjunta al Release)
 docs/demo/*.webm
+
+# Notas locales de IA (no versionar)
+CLAUDE.md
+PROMPT_MAESTRO.md
+.claude/

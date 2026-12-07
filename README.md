@@ -1,7 +1,7 @@
 # Ludivo — plataforma distribuida de gamificación educativa con IA
 
 Plataforma educativa distribuida con IA. Monorepo pnpm: microservicios polyglot (en migración desde NestJS 10) + React/Vite, con Traefik, gRPC, RabbitMQ, Redis, OpenTelemetry/Jaeger y Prometheus/Grafana.
-Especificación: [docs/eduquest-ai-fase1-v2.0-final.md](docs/eduquest-ai-fase1-v2.0-final.md) · Reglas: [CLAUDE.md](CLAUDE.md) · Roadmap: [PROMPT_MAESTRO.md](PROMPT_MAESTRO.md)
+Especificación: [docs/eduquest-ai-fase1-v2.0-final.md](docs/eduquest-ai-fase1-v2.0-final.md)
 
 ## Requisitos
 Docker con Compose v2, GNU make y curl. Nada más para levantar el sistema: cada servicio
