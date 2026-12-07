@@ -14,6 +14,7 @@ COPY --from=build /repo/package.json /repo/pnpm-lock.yaml /repo/pnpm-workspace.y
 COPY --from=build /repo/apps/profile-service/package.json apps/profile-service/
 RUN pnpm install --prod --frozen-lockfile --filter profile-service...
 COPY --from=build /repo/apps/profile-service/dist apps/profile-service/dist
+COPY --from=build /repo/proto proto
 WORKDIR /repo/apps/profile-service
 ENV PORT=3005
 EXPOSE 3005

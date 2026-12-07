@@ -224,6 +224,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-eduquest}:${POSTGRES_PASSWORD:-eduquest}@postgres:5432/profile_db
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-eduquest}:${RABBITMQ_PASS:-eduquest}@rabbitmq:5672
       GRPC_PORT: 50055
+      AUTH_GRPC_URL: auth-service:50051
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_SERVICE_NAME: profile-service
     depends_on:
