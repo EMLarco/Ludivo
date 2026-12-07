@@ -6,6 +6,8 @@ import os
 import httpx
 from pydantic import BaseModel, Field, model_validator
 
+from app.breaker import CircuitBreaker, CircuitOpen
+
 log = logging.getLogger(__name__)
 
 
@@ -21,6 +23,12 @@ class QuestionDraft(BaseModel):
         return self
 
 
+# Si OpenAI falla 3 veces seguidas, 60 s sin llamarla: las sesiones salen al instante con el fallback
+# en vez de esperar 30 s de timeout cada una.
+breaker = CircuitBreaker("openai", threshold=int(os.getenv("AI_BREAKER_THRESHOLD", "3")),
+                         cooldown=float(os.getenv("AI_BREAKER_COOLDOWN_SECONDS", "60")))
+
+
 class _AIResponse(BaseModel):
     questions: list[QuestionDraft]
 
@@ -30,7 +38,9 @@ def generate(topic: str, count: int, difficulty: str) -> tuple[list[QuestionDraf
     key = os.getenv("OPENAI_API_KEY", "")
     if key.startswith("sk-") and len(key) > 20:
         try:
-            return _openai(key, topic, count, difficulty), "openai"
+            return breaker.call(_openai, key, topic, count, difficulty), "openai"
+        except CircuitOpen:
+            log.info("circuito de OpenAI abierto: uso fallback sin llamar")
         except Exception as e:  # red, cuota, JSON inválido, validación...
             log.warning("OpenAI falló, uso fallback: %s", e)
     return fallback(topic, count), "fallback"
