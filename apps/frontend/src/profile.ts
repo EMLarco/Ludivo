@@ -15,3 +15,19 @@ export function useCatalog() {
 
 export const getProfile = () => api<Profile>('/profile/me', { auth: true });
 export const saveAvatar = (avatar: Avatar) => api<Profile>('/profile/me', { method: 'PATCH', auth: true, body: { avatar } });
+
+export type HistoryRow = {
+  sessionId: string; gameType: string; topic: string; score: number; rank: number; accuracy: number; coinsAwarded: number; createdAt: string;
+};
+
+/** Resumen del historial del estudiante (results-service). */
+export function playerStats(h: HistoryRow[]) {
+  const n = h.length;
+  return {
+    games: n,
+    wins: h.filter((r) => r.rank === 1).length,
+    best: n ? Math.max(...h.map((r) => r.score)) : 0,
+    accuracy: n ? h.reduce((a, r) => a + r.accuracy, 0) / n : 0,
+    coinsEarned: h.reduce((a, r) => a + r.coinsAwarded, 0),
+  };
+}

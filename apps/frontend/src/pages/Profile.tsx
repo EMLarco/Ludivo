@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
-import { getProfile, type Profile, saveAvatar, useCatalog } from '../profile';
-import { type Avatar, AvatarBadge, AvatarPicker, Button, Card, type Cosmetic, ErrorText } from '../ui';
+import { getProfile, type HistoryRow, playerStats, type Profile, saveAvatar, useCatalog } from '../profile';
+import { type Avatar, AvatarBadge, AvatarPicker, Button, Card, type Cosmetic, ErrorText, Stat } from '../ui';
 
-type HistoryRow = { sessionId: string; gameType: string; topic: string; score: number; rank: number; coinsAwarded: number; createdAt: string };
 
 export default function ProfilePage() {
   const user = useAuth((s) => s.user)!;
@@ -67,6 +66,18 @@ export default function ProfilePage() {
       </Card>
       {isStudent && (
         <Card>
+          <h2 className="mb-3 text-lg font-bold">Mis estadísticas</h2>
+          {(() => {
+            const st = playerStats(history);
+            return (
+              <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Stat label="partidas" value={st.games} />
+                <Stat label="victorias" value={st.wins} />
+                <Stat label="acierto medio" value={`${Math.round(st.accuracy * 100)}%`} />
+                <Stat label="monedas ganadas" value={st.coinsEarned} />
+              </div>
+            );
+          })()}
           <h2 className="mb-3 text-lg font-bold">Historial</h2>
           {history.length === 0 ? <p className="text-gray-500">Aún no has jugado partidas.</p> : (
             <ul className="divide-y" aria-label="Historial de partidas">
