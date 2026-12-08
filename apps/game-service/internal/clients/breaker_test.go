@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/sony/gobreaker/v2"
 )
 
@@ -25,6 +26,9 @@ func TestBreakerOpensOnUnavailableOnly(t *testing.T) {
 	}
 	if cb.State() != gobreaker.StateOpen {
 		t.Fatalf("estado tras 3 caídas: %v", cb.State())
+	}
+	if g := testutil.ToFloat64(breakerState.WithLabelValues("test")); g != 1 { // 1=open, igual que los demás servicios
+		t.Fatalf("circuit_breaker_state=%v, quiero 1", g)
 	}
 	before := calls
 	_, err := guard(cb, down)

@@ -11,7 +11,7 @@ import (
 )
 
 var breakerState = promauto.NewGaugeVec(prometheus.GaugeOpts{
-	Name: "circuit_breaker_state", Help: "0=closed 1=half_open 2=open",
+	Name: "circuit_breaker_state", Help: "0=closed 1=open 2=half_open",
 }, []string{"name"})
 
 // newBreaker: 3 fallos de disponibilidad seguidos abren el circuito 15 s; luego deja pasar 1 llamada de prueba.
@@ -25,7 +25,8 @@ func newBreaker(name string) *gobreaker.CircuitBreaker[any] {
 		ReadyToTrip:  func(c gobreaker.Counts) bool { return c.ConsecutiveFailures >= 3 },
 		IsSuccessful: func(err error) bool { return err == nil || !errors.Is(err, ErrUnavailable) },
 		OnStateChange: func(name string, _, to gobreaker.State) {
-			breakerState.WithLabelValues(name).Set(float64(to))
+			// misma escala que Node/Python/C# (gobreaker numera HalfOpen=1, Open=2)
+			breakerState.WithLabelValues(name).Set([...]float64{gobreaker.StateClosed: 0, gobreaker.StateOpen: 1, gobreaker.StateHalfOpen: 2}[to])
 		},
 	})
 }

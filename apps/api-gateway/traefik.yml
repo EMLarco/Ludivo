@@ -8,6 +8,12 @@ accessLog: {}
 entryPoints:
   web:
     address: ":80"
+  metrics:
+    address: ":8082"       # solo red interna: lo scrapea Prometheus
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addServicesLabels: true
 providers:
   file:
     directory: /etc/traefik/dynamic
