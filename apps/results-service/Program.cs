@@ -3,6 +3,7 @@ using Grpc.Core;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Npgsql;
+using Microsoft.Extensions.Http.Resilience;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Prometheus;
@@ -17,7 +18,7 @@ string? Env(string k) => Environment.GetEnvironmentVariable(k);
 var otel = builder.Services.AddOpenTelemetry()
     .ConfigureResource(r => r.AddService(service))
     .WithTracing(t => t.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation() // gRPC cliente va sobre HttpClient
-        .AddSource(GameFinishedConsumer.Source.Name));
+        .AddSource(GameFinishedConsumer.Source.Name).AddNpgsql());
 if (!string.IsNullOrEmpty(Env("OTEL_EXPORTER_OTLP_ENDPOINT")))
     otel.WithTracing(t => t.AddOtlpExporter());
 
@@ -28,7 +29,8 @@ builder.WebHost.ConfigureKestrel(k =>
     k.ListenAnyIP(int.Parse(Env("GRPC_PORT") ?? "50056"), o => o.Protocols = HttpProtocols.Http2);
 });
 builder.Services.AddGrpc();
-builder.Services.AddGrpcClient<AuthService.AuthServiceClient>(o => o.Address = new Uri($"http://{Env("AUTH_GRPC_URL") ?? "auth-service:50051"}"));
+builder.Services.AddGrpcClient<AuthService.AuthServiceClient>(o => o.Address = new Uri($"http://{Env("AUTH_GRPC_URL") ?? "auth-service:50051"}"))
+    .AddResilienceHandler("auth", Resilience.AuthBreaker); // circuit breaker (Polly): auth caído -> 503 al instante
 if (Env("DATABASE_URL") is { } dbUrl)
 {
     builder.Services.AddSingleton(NpgsqlDataSource.Create(PgReportStore.ConnectionString(dbUrl)));

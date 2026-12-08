@@ -68,7 +68,8 @@ public class GameFinishedConsumer(IReportStore store, ILogger<GameFinishedConsum
             try
             {
                 await using var conn = await factory.CreateConnectionAsync(stop);
-                await using var ch = await conn.CreateChannelAsync(cancellationToken: stop);
+                // confirms: el reencolado de un reintento no se da por hecho hasta que el broker lo acepta
+                await using var ch = await conn.CreateChannelAsync(new CreateChannelOptions(true, true), stop);
                 await ch.BasicQosAsync(0, 10, false, stop);
                 var consumer = new AsyncEventingBasicConsumer(ch);
                 consumer.ReceivedAsync += (_, msg) => Handle(ch, msg, stop);
@@ -100,8 +101,21 @@ public class GameFinishedConsumer(IReportStore store, ILogger<GameFinishedConsum
         catch (Exception e)
         {
             activity?.SetStatus(ActivityStatusCode.Error, e.Message);
-            log.LogError("game.finished {Id} -> DLQ: {Error}", msg.BasicProperties.MessageId, e.Message);
-            await ch.BasicNackAsync(msg.DeliveryTag, false, requeue: false, ct);
+            var retries = msg.BasicProperties.Headers?.TryGetValue("x-retries", out var r) == true ? Convert.ToInt32(r) : 0;
+            if (Resilience.RetryDelay(retries, e) is not { } delay)
+            {
+                log.LogError("game.finished {Id} -> DLQ tras {Retries} reintentos: {Error}", msg.BasicProperties.MessageId, retries, e.Message);
+                await ch.BasicNackAsync(msg.DeliveryTag, false, requeue: false, ct);
+                return;
+            }
+            log.LogWarning("game.finished {Id} falló (intento {N}): {Error}", msg.BasicProperties.MessageId, retries + 1, e.Message);
+            await Task.Delay(delay, ct);
+            var props = new BasicProperties(msg.BasicProperties)
+            {
+                Headers = new Dictionary<string, object?>(msg.BasicProperties.Headers ?? new Dictionary<string, object?>()) { ["x-retries"] = retries + 1 },
+            };
+            await ch.BasicPublishAsync("", Queue, true, props, msg.Body, ct);
+            await ch.BasicAckAsync(msg.DeliveryTag, false, ct);
         }
     }
 }

@@ -169,14 +169,37 @@ func (s *Service) publishFinished(ctx context.Context, ev GameFinished) error {
 	if err != nil {
 		return err
 	}
-	// shortcut: 3 intentos en memoria; si RabbitMQ sigue caído el evento se pierde (los jugadores ya vieron
-	// el podio). Fase 3 (Día 41): outbox en Redis/BD para reenviarlo.
 	for attempt := 0; ; attempt++ {
 		err = s.MQ.Publish(ctx, "game.events", "game.finished", ev.EventID, body)
-		if err == nil || attempt == 2 {
-			return err
+		if err == nil {
+			return nil
+		}
+		if attempt == 2 {
+			break
 		}
 		time.Sleep(time.Duration(attempt+1) * 500 * time.Millisecond)
+	}
+	// RabbitMQ sigue caído: el evento queda en el outbox (Redis) y FlushOutbox lo reenvía cuando vuelva.
+	log.Printf("game.finished %s al outbox: %v", ev.EventID, err)
+	return s.Store.OutboxPush(ctx, store.OutboxItem{Exchange: "game.events", RoutingKey: "game.finished", ID: ev.EventID, Body: body})
+}
+
+// FlushOutbox reenvía en orden lo pendiente; se detiene en el primer fallo. Los consumidores son
+// idempotentes por eventId, así que un reenvío duplicado (dos instancias) no duplica monedas ni reportes.
+func (s *Service) FlushOutbox(ctx context.Context) (int, error) {
+	sent := 0
+	for {
+		it, ok, err := s.Store.OutboxPeek(ctx)
+		if err != nil || !ok {
+			return sent, err
+		}
+		if err := s.MQ.Publish(ctx, it.Exchange, it.RoutingKey, it.ID, it.Body); err != nil {
+			return sent, err
+		}
+		if err := s.Store.OutboxPop(ctx); err != nil {
+			return sent, err
+		}
+		sent++
 	}
 }
 

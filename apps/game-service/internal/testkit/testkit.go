@@ -3,6 +3,7 @@ package testkit
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -65,6 +66,7 @@ func (Profiles) Avatar(context.Context, string) (clients.Avatar, error) {
 
 // MQ captura lo publicado en RabbitMQ.
 type MQ struct {
+	down      bool // simula RabbitMQ caído (SetDown)
 	mu        sync.Mutex
 	published []Message
 }
@@ -77,8 +79,17 @@ type Message struct {
 func (m *MQ) Publish(_ context.Context, exchange, routingKey, id string, body []byte) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.down {
+		return errors.New("rabbitmq caído")
+	}
 	m.published = append(m.published, Message{exchange, routingKey, id, body})
 	return nil
+}
+
+func (m *MQ) SetDown(down bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.down = down
 }
 
 func (m *MQ) Messages() []Message {
@@ -98,6 +109,12 @@ func DefaultQuestions() []modules.Question {
 }
 
 func Service(t testing.TB) (*game.Service, *MQ) {
+	svc, mq, _ := ServiceWithRedis(t)
+	return svc, mq
+}
+
+// ServiceWithRedis devuelve también el Redis en memoria, para simular caídas (mr.Close()).
+func ServiceWithRedis(t testing.TB) (*game.Service, *MQ, *miniredis.Miniredis) {
 	mr := miniredis.RunT(t)
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = rdb.Close() })
@@ -107,5 +124,5 @@ func Service(t testing.TB) (*game.Service, *MQ) {
 	}
 	mq := &MQ{}
 	return &game.Service{Auth: Auth{}, Questions: Questions{Qs: DefaultQuestions()}, Profiles: Profiles{},
-		Store: store.New(rdb), Registry: reg, Hub: game.NewHub(rdb), MQ: mq}, mq
+		Store: store.New(rdb), Registry: reg, Hub: game.NewHub(rdb), MQ: mq}, mq, mr
 }

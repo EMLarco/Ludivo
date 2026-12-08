@@ -19,6 +19,8 @@ import (
 	"github.com/gofiber/contrib/otelfiber/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/adaptor"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/redis/go-redis/v9"
 )
@@ -30,11 +32,23 @@ func env(k, def string) string {
 	return def
 }
 
+var redisUp = promauto.NewGauge(prometheus.GaugeOpts{Name: "game_redis_up", Help: "1 si Redis responde al ping de /health"})
+
 func newApp(svc *game.Service) *fiber.App {
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 	app.Use(otelfiber.Middleware())
 	app.Get("/health", func(c *fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "service": env("OTEL_SERVICE_NAME", "game-service")})
+		// 200 también en degradado: el contenedor sigue vivo y Traefik le enruta; el estado lo dice el body.
+		ctx, cancel := context.WithTimeout(c.UserContext(), 300*time.Millisecond)
+		defer cancel()
+		body := fiber.Map{"status": "ok", "service": env("OTEL_SERVICE_NAME", "game-service"), "redis": "up"}
+		if err := svc.Store.Ping(ctx); err != nil {
+			body["status"], body["redis"] = "degraded", "down"
+			redisUp.Set(0)
+		} else {
+			redisUp.Set(1)
+		}
+		return c.JSON(body)
 	})
 	app.Get("/metrics", adaptor.HTTPHandler(promhttp.Handler()))
 	api.Register(app, svc)
@@ -56,6 +70,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("REDIS_URL: %v", err)
 	}
+	// Timeouts cortos: con Redis caído las peticiones fallan en <1 s (503) en vez de colgarse.
+	redisOpts.DialTimeout, redisOpts.ReadTimeout, redisOpts.WriteTimeout = time.Second, 500*time.Millisecond, 500*time.Millisecond
 	rdb := redis.NewClient(redisOpts)
 	defer rdb.Close()
 
@@ -75,6 +91,17 @@ func main() {
 	}
 	svc := &game.Service{Auth: grpcClients, Questions: grpcClients, Profiles: grpcClients,
 		Store: store.New(rdb), Registry: registry, Hub: game.NewHub(rdb), MQ: publisher, BetweenQuestions: 3 * time.Second}
+
+	go func() { // reenvía el outbox de game.finished cuando RabbitMQ vuelve
+		for t := time.NewTicker(10 * time.Second); ; <-t.C {
+			if ctx.Err() != nil {
+				return
+			}
+			if n, err := svc.FlushOutbox(ctx); n > 0 || err != nil {
+				log.Printf("outbox: %d reenviados, err=%v", n, err)
+			}
+		}
+	}()
 
 	app := newApp(svc)
 	go func() {

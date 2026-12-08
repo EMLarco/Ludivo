@@ -108,3 +108,30 @@ public class ReportsTests(WebApplicationFactory<Program> factory) : IClassFixtur
         Assert.Equal(HttpStatusCode.Forbidden, (await Client(store, "ana").GetAsync("/api/results/reports/s1")).StatusCode);
     }
 }
+
+public class ResilienceTests
+{
+    [Fact]
+    public void RetriesWithBackoffThenDeadLetters()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(1), Resilience.RetryDelay(0, new InvalidOperationException()));
+        Assert.Equal(TimeSpan.FromSeconds(4), Resilience.RetryDelay(2, new InvalidOperationException()));
+        Assert.Null(Resilience.RetryDelay(Resilience.MaxRetries, new InvalidOperationException()));
+        Assert.Null(Resilience.RetryDelay(0, new FormatException())); // malformado: directo a la DLQ
+    }
+
+    [Fact]
+    public async Task AuthBreakerOpensWhenAuthIsDown()
+    {
+        var pipeline = new Polly.ResiliencePipelineBuilder<HttpResponseMessage>();
+        Resilience.AuthBreaker(pipeline);
+        var p = pipeline.Build();
+        var calls = 0;
+        for (var i = 0; i < 3; i++) // MinimumThroughput = 3
+            await Assert.ThrowsAsync<HttpRequestException>(async () =>
+                await p.ExecuteAsync<HttpResponseMessage>(_ => { calls++; throw new HttpRequestException("connection refused"); }));
+        await Assert.ThrowsAnyAsync<Polly.CircuitBreaker.BrokenCircuitException>(async () =>
+            await p.ExecuteAsync<HttpResponseMessage>(_ => { calls++; return ValueTask.FromResult(new HttpResponseMessage()); }));
+        Assert.Equal(3, calls); // con el circuito abierto no se llamó
+    }
+}

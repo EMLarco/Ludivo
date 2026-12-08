@@ -3,7 +3,9 @@ package api
 
 import (
 	"errors"
+	"fmt"
 	"log"
+	"net"
 	"strings"
 	"time"
 
@@ -114,6 +116,11 @@ func Register(app *fiber.App, svc *game.Service) {
 	})
 }
 
+func isNetErr(err error) bool {
+	var ne net.Error
+	return errors.As(err, &ne)
+}
+
 func bearer(c *fiber.Ctx) (string, error) {
 	h := c.Get(fiber.HeaderAuthorization)
 	if !strings.HasPrefix(h, "Bearer ") {
@@ -137,6 +144,9 @@ func fail(c *fiber.Ctx, err error) error {
 		code = fiber.StatusConflict
 	case errors.Is(err, clients.ErrUnavailable):
 		code = fiber.StatusServiceUnavailable
+	case isNetErr(err): // Redis caído: falla rápido y claro en vez de 500
+		code = fiber.StatusServiceUnavailable
+		err = fmt.Errorf("estado de partidas no disponible (Redis): %w", err)
 	}
 	if code >= 500 {
 		log.Printf("%s %s: %v", c.Method(), c.Path(), err)

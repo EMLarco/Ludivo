@@ -13,6 +13,7 @@ import (
 	profilev1 "github.com/EMLarco/Ludivo/apps/game-service/gen/profile/v1"
 	questionv1 "github.com/EMLarco/Ludivo/apps/game-service/gen/question/v1"
 	"github.com/EMLarco/Ludivo/apps/game-service/internal/modules"
+	"github.com/sony/gobreaker/v2"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -61,11 +62,13 @@ type GRPC struct {
 	question questionv1.QuestionServiceClient
 	profile  profilev1.ProfileServiceClient
 	conns    []*grpc.ClientConn
+	// Un breaker por destino: si question-service cae, auth y profile siguen respondiendo.
+	authCB, questionCB, profileCB *gobreaker.CircuitBreaker[any]
 }
 
 // Dial no conecta todavía (grpc.NewClient es perezoso): el servicio arranca aunque un destino esté caído.
 func Dial(authAddr, questionAddr, profileAddr string) (*GRPC, error) {
-	g := &GRPC{}
+	g := &GRPC{authCB: newBreaker("auth-service"), questionCB: newBreaker("question-service"), profileCB: newBreaker("profile-service")}
 	for _, addr := range []string{authAddr, questionAddr, profileAddr} {
 		c, err := grpc.NewClient(addr,
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -89,6 +92,10 @@ func (g *GRPC) Close() {
 }
 
 func (g *GRPC) Validate(ctx context.Context, token string) (Identity, error) {
+	return guard(g.authCB, func() (Identity, error) { return g.validate(ctx, token) })
+}
+
+func (g *GRPC) validate(ctx context.Context, token string) (Identity, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	res, err := g.auth.ValidateToken(ctx, &authv1.ValidateTokenRequest{Token: token})
@@ -103,6 +110,10 @@ func (g *GRPC) Validate(ctx context.Context, token string) (Identity, error) {
 }
 
 func (g *GRPC) SessionByCode(ctx context.Context, joinCode string) (SessionInfo, error) {
+	return guard(g.questionCB, func() (SessionInfo, error) { return g.sessionByCode(ctx, joinCode) })
+}
+
+func (g *GRPC) sessionByCode(ctx context.Context, joinCode string) (SessionInfo, error) {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
 	res, err := g.question.GetSessionByJoinCode(ctx, &questionv1.GetSessionByJoinCodeRequest{JoinCode: joinCode})
@@ -118,6 +129,10 @@ func (g *GRPC) SessionByCode(ctx context.Context, joinCode string) (SessionInfo,
 }
 
 func (g *GRPC) Questions(ctx context.Context, sessionID string) ([]modules.Question, error) {
+	return guard(g.questionCB, func() ([]modules.Question, error) { return g.questions(ctx, sessionID) })
+}
+
+func (g *GRPC) questions(ctx context.Context, sessionID string) ([]modules.Question, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	res, err := g.question.GetQuestions(ctx, &questionv1.GetQuestionsRequest{SessionId: sessionID})
@@ -137,6 +152,10 @@ func (g *GRPC) Questions(ctx context.Context, sessionID string) ([]modules.Quest
 
 // Avatar tiene timeout corto: si profile-service no responde, quien llama usa un avatar por defecto.
 func (g *GRPC) Avatar(ctx context.Context, userID string) (Avatar, error) {
+	return guard(g.profileCB, func() (Avatar, error) { return g.avatar(ctx, userID) })
+}
+
+func (g *GRPC) avatar(ctx context.Context, userID string) (Avatar, error) {
 	ctx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
 	defer cancel()
 	res, err := g.profile.GetProfile(ctx, &profilev1.GetProfileRequest{UserId: userID})

@@ -279,3 +279,39 @@ func (s *Store) Tally(ctx context.Context, sessionID string) (map[string]int, er
 func (s *Store) TryCloseVote(ctx context.Context, sessionID string) (bool, error) {
 	return s.rdb.SetNX(ctx, key(sessionID, "vote-closed"), 1, ttl).Result()
 }
+
+func (s *Store) Ping(ctx context.Context) error { return s.rdb.Ping(ctx).Err() }
+
+// Outbox: eventos que RabbitMQ no aceptó. Se reintentan en segundo plano (FlushOutbox en game).
+const outboxKey = "outbox:game.events"
+
+type OutboxItem struct {
+	Exchange   string `json:"exchange"`
+	RoutingKey string `json:"routingKey"`
+	ID         string `json:"id"`
+	Body       []byte `json:"body"`
+}
+
+func (s *Store) OutboxPush(ctx context.Context, it OutboxItem) error {
+	b, _ := json.Marshal(it)
+	return s.rdb.RPush(ctx, outboxKey, b).Err()
+}
+
+// OutboxPeek devuelve el más antiguo sin sacarlo (ok=false si está vacía).
+func (s *Store) OutboxPeek(ctx context.Context) (OutboxItem, bool, error) {
+	b, err := s.rdb.LIndex(ctx, outboxKey, 0).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return OutboxItem{}, false, nil
+	}
+	if err != nil {
+		return OutboxItem{}, false, err
+	}
+	var it OutboxItem
+	return it, true, json.Unmarshal(b, &it)
+}
+
+func (s *Store) OutboxPop(ctx context.Context) error { return s.rdb.LPop(ctx, outboxKey).Err() }
+
+func (s *Store) OutboxLen(ctx context.Context) (int64, error) {
+	return s.rdb.LLen(ctx, outboxKey).Result()
+}

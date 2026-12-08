@@ -35,6 +35,19 @@ func TestMetrics(t *testing.T) {
 	}
 }
 
+func TestHealthDegradedWithoutRedis(t *testing.T) {
+	s, _, mr := testkit.ServiceWithRedis(t)
+	mr.Close()
+	resp, err := newApp(s).Test(httptest.NewRequest("GET", "/health", nil))
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("GET /health: status=%v err=%v", resp.StatusCode, err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	if !strings.Contains(string(body), `"status":"degraded"`) || !strings.Contains(string(body), `"redis":"down"`) {
+		t.Fatalf("body: %s", body)
+	}
+}
+
 // El game-service es cliente de AuthService (Día 17): los stubs deben compilar y serializar.
 func TestGeneratedStubs(t *testing.T) {
 	var _ = authv1.NewAuthServiceClient

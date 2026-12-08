@@ -3,6 +3,7 @@ module github.com/EMLarco/Ludivo/apps/game-service
 go 1.26.0
 
 require (
+	github.com/sony/gobreaker/v2 v2.4.0
 	github.com/alicebob/miniredis/v2 v2.41.0
 	github.com/fasthttp/websocket v1.5.12
 	github.com/gofiber/contrib/otelfiber/v2 v2.2.3

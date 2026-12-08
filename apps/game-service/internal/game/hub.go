@@ -58,7 +58,18 @@ func (h *Hub) Broadcast(ctx context.Context, sessionID string, ev Event) error {
 	if err != nil {
 		return err
 	}
-	return h.rdb.Publish(ctx, channel(sessionID), b).Err()
+	if err := h.rdb.Publish(ctx, channel(sessionID), b).Err(); err != nil {
+		// Modo degradado: sin Redis Pub/Sub, al menos los clientes de esta instancia reciben el evento.
+		h.mu.Lock()
+		if r := h.rooms[sessionID]; r != nil {
+			for c := range r.clients {
+				h.deliver(c, b)
+			}
+		}
+		h.mu.Unlock()
+		return err
+	}
+	return nil
 }
 
 // Send envía solo a un cliente (p. ej. el resultado de su respuesta).
