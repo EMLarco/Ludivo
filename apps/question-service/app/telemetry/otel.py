@@ -9,7 +9,10 @@ from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.grpc import GrpcInstrumentorClient, GrpcInstrumentorServer
+from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from opentelemetry.sdk.resources import Resource
+
+from app.db import engine
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
@@ -25,3 +28,4 @@ def setup_tracing(app: FastAPI) -> None:
     # gRPC: propaga la traza a auth-service (cliente) y la recibe de game-service (servidor).
     GrpcInstrumentorClient().instrument()
     GrpcInstrumentorServer().instrument()
+    SQLAlchemyInstrumentor().instrument(engine=engine)  # el engine ya existe: hay que pasarlo

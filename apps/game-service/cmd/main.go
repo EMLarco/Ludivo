@@ -22,6 +22,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promauto"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
 )
 
@@ -74,6 +75,9 @@ func main() {
 	redisOpts.DialTimeout, redisOpts.ReadTimeout, redisOpts.WriteTimeout = time.Second, 500*time.Millisecond, 500*time.Millisecond
 	rdb := redis.NewClient(redisOpts)
 	defer rdb.Close()
+	if err := redisotel.InstrumentTracing(rdb); err != nil {
+		log.Fatalf("redisotel: %v", err)
+	}
 
 	grpcClients, err := clients.Dial(env("AUTH_GRPC_URL", "auth-service:50051"),
 		env("QUESTION_GRPC_URL", "question-service:50052"), env("PROFILE_GRPC_URL", "profile-service:50055"))

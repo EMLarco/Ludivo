@@ -21,6 +21,7 @@
     "@opentelemetry/instrumentation-grpc": "^0.301.2",
     "@opentelemetry/instrumentation-http": "^0.301.1",
     "@opentelemetry/instrumentation-nestjs-core": "^0.72.0",
+    "@opentelemetry/instrumentation-pg": "^0.79.1",
     "@opentelemetry/sdk-node": "^0.301.1",
     "amqplib": "^2.4.3",
     "opossum": "^10.0.0",
